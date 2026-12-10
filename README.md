@@ -5,7 +5,7 @@
 **A dual-platform, phase-by-phase multi-agent orchestrator for Google Antigravity and Claude Code.**
 
 [![Platform](https://img.shields.io/badge/Platforms-Antigravity%20%7C%20Claude%20Code-4F46E5?style=flat-square)](#)
-[![Architecture](https://img.shields.io/badge/Source%20of%20Truth-core%2F-10B981?style=flat-square)](#repository-structure)
+[![Architecture](https://img.shields.io/badge/Source%20of%20Truth-core%2F-10B981?style=flat-square)](#project-structure)
 [![Guardrails](https://img.shields.io/badge/Runtime%20Hooks-Git%20%26%20Secrets-F59E0B?style=flat-square)](#runtime-safety-guardrails)
 [![Sync](https://img.shields.io/badge/Sync-Zero%20Symlinks%20%7C%20Non--Destructive-0EA5E9?style=flat-square)](#installation--sync)
 
@@ -161,10 +161,9 @@ If you installed globally and want `agent-team` to auto-trigger even in projects
 
 ---
 
-## Repository Structure
+## Project Structure
 
-<details>
-<summary><strong>Click to expand full directory layout</strong></summary>
+> Edit roles, skills, guardrails, playbooks, and memory **only inside `core/`**, then run `./sync.sh` or `.\sync.ps1` to update `.agents/` and `.claude/`.
 
 ```text
 Agent-team-skill/
@@ -192,19 +191,19 @@ Agent-team-skill/
 │   │   └── pre-tool-use.js           # Cross-platform Node.js guardrail (protojson contract)
 │   ├── rules/
 │   │   └── git-safety.md             # model_decision rule for Git operations
-│   └── skills/                       # Synced from core/skills/ (+ bundled agent-team/agents/)
+│   └── skills/
+│       └── agent-team/               # Synced self-contained skill bundle (SKILL.md, agents/, references/)
 ├── .claude/                          # Claude Code adapter
 │   ├── settings.json                 # Hook configuration
 │   ├── hooks/
 │   │   ├── pre-tool-use.sh           # Cross-platform guardrail blocking destructive Git / .env staging
 │   │   └── stop.sh                   # Lightweight session wrap-up reminder
 │   ├── agents/                       # Synced non-destructively from core/agents/
-│   └── skills/                       # Synced from core/skills/ (+ bundled agent-team/agents/)
+│   └── skills/
+│       └── agent-team/               # Synced self-contained skill bundle (SKILL.md, agents/, references/)
 ├── sync.sh                           # Sync & installer script (macOS / Linux / Git Bash)
 └── sync.ps1                          # Sync & installer script (Windows PowerShell)
 ```
-
-</details>
 
 ---
 
