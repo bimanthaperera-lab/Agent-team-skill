@@ -34,7 +34,7 @@ Classify the request before spawning subagents:
 3. **Playbooks Lookup:** Check for a matching operational playbook in this order (stop at the first match; skip silently if none applies):
    - `.agents/playbooks/` (project-specific overrides)
    - `core/playbooks/` (workspace source)
-   - `playbooks/` (bundled inside this skill directory, synced from `core/playbooks/`: `feature-delivery.md`, `bug-hotfix.md`, `pre-release.md`, `schema-migration.md`)
+   - `playbooks/` (bundled inside this skill directory, synced from `core/playbooks/`: `bug-hotfix.md`, `pre-release.md`, `schema-migration.md`)
    When a task matches a playbook, read and follow its checklist alongside the phases below.
 4. **Automatic Skill Discovery & Routing:**
    - Inspect skills currently installed in the environment and match them dynamically to the active stage/subtask based on each skill's description and trigger.

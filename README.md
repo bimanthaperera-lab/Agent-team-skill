@@ -186,7 +186,6 @@ Agent-team-skill/
 │   │           └── guardrails.md     # Canonical Engineering, Minimal Diff, Secrets & Git Safety rules
 │   ├── playbooks/                    # Repeatable multi-step operational runbooks (auto-checked & bundled)
 │   │   ├── README.md                 # Playbook index
-│   │   ├── feature-delivery.md       # End-to-end feature / user-plan intake -> phased build -> P0/P1 review
 │   │   ├── bug-hotfix.md             # Fast root-cause isolation -> minimal patch + regression test -> verify
 │   │   ├── pre-release.md            # Pre-merge/deploy checks, security/secrets, migrations & safe Git
 │   │   └── schema-migration.md       # DB/API breaking changes, approval gates, rollback & expand/contract
@@ -219,11 +218,10 @@ Agent-team-skill/
 ## Memory & Playbooks
 
 - **Project-Agnostic Memory:** The orchestrator checks `.agents/MEMORY.md` → `core/memory/MEMORY.md` → `MEMORY.md` (in that order) and skips silently if none exist.
-- **Built-In Operational Playbooks** (resolved in order: `.agents/playbooks/` → `core/playbooks/` → bundled `playbooks/`):
+- **Built-In Checklists** (short playbooks; resolved in order: `.agents/playbooks/` → `core/playbooks/` → bundled `playbooks/`):
 
 | Playbook | File | Purpose |
 | :--- | :--- | :--- |
-| **Feature Delivery** | [`core/playbooks/feature-delivery.md`](./core/playbooks/feature-delivery.md) | End-to-end feature or user-provided plan intake, refinement, contract lock, phased build, and independent P0/P1 review. |
 | **Bug Triage & Hotfix** | [`core/playbooks/bug-hotfix.md`](./core/playbooks/bug-hotfix.md) | Fast flow for production/runtime bugs: Researcher root-cause isolation → minimal patch + regression test → Reviewer verification. |
 | **Pre-Release / Deploy** | [`core/playbooks/pre-release.md`](./core/playbooks/pre-release.md) | Pre-merge/pre-deploy gate: build/typecheck/lint/tests, secrets & security audit, DB migration check, and safe Git/PR checklist. |
 | **DB / API Migration** | [`core/playbooks/schema-migration.md`](./core/playbooks/schema-migration.md) | Breaking-change audit, mandatory approval gates, rollback plan, and backward-compatible expand → migrate → contract phases. |
