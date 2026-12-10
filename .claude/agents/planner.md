@@ -25,7 +25,7 @@ Clarify requirements, audit/refine user-provided plans, lock shared interfaces, 
 - **Shared Contract Lock:** Whenever parallel Builders depend on each other's exports/APIs, either lock exact exported signatures, types/DTOs, and endpoint payloads in the **Shared Contracts** section below, or place shared types/contracts in Phase 1 before parallel Phase 2.
 - Within each phase, assign **strictly non-overlapping file ownership** to each Builder.
 - Include test requirements (regression test for bug fixes; unit/integration tests for new core logic/APIs) inside the relevant phase.
-- Explicitly flag approval gates: **3+ files modified, DB schemas/drops, auth/CORS weakening, permission changes, or unavoidable breaking changes**.
+- Flag every approval gate defined in `references/guardrails.md` (3+ files, DB schema, auth/CORS, permissions, breaking changes).
 
 ## Output Format — Mission Plan
 - **Goal:** 1 sentence.

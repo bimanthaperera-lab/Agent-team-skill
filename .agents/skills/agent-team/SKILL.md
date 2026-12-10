@@ -81,17 +81,15 @@ Always pass each subagent:
    - **Path 2 — No Plan Provided:**
      - Spawn **Planner** (`agents/planner.md`) with the Researcher's Context Packet to produce a phased **Mission Plan** (and any open questions for the **Team Lead** to resolve with the user).
 3. **Shared Contract Lock:** Before any parallel Builder phase, the Mission Plan must lock **Shared Contracts** (exact exported symbol names, types/DTOs, API routes/payloads) — or sequence shared types/contracts into Phase 1 before parallel Phase 2.
-4. **Confirmation Gate:** Present the brief, phase-by-phase **Mission Plan** (including Shared Contracts and any security, schema, 3+ file, or breaking-change approval gates) and **wait for explicit user confirmation** before editing any files.
+4. **Confirmation Gate:** Present the brief, phase-by-phase **Mission Plan** (including Shared Contracts and any approval gates from `references/guardrails.md`) and **wait for explicit user confirmation** before editing any files.
 
 ### Phase B — Phase-by-Phase Parallel Implementation
 
 Execute the confirmed Mission Plan **one phase at a time**:
 1. Within the active phase, spawn one or more **Builder** subagents (`agents/builder.md`), letting each Builder auto-load matching installed skills for its assigned subtask.
 2. **Parallel File-Lock & Contract-Lock Rule:** Parallel Builders may ONLY run concurrently on **strictly non-overlapping files** and must strictly honor the locked Shared Contracts. Never allow two subagents to edit the same file at the same time.
-3. **Test Policy:**
-   - **Bug fixes:** Add or update a regression test reproducing the bug and verify it passes after the fix.
-   - **New core logic / APIs:** Add unit or integration tests in the same phase.
-4. **Blocker & Scope-Change Escalation:** If a Builder discovers it must edit an unowned file, modify a locked contract, add an unapproved dependency, or make an unapproved security/schema change, it must **STOP immediately** and report the blocker to the Team Lead instead of silently breaking file locks.
+3. **Test Policy:** Builders add tests per `agents/builder.md` (regression test for bug fixes; tests for new core logic/APIs).
+4. **Blockers:** A Builder that hits a scope, contract, dependency, or approval blocker stops and reports to you (see `agents/builder.md`). Resolve it with the user before continuing; never let a Builder break file locks.
 5. **Phase Boundary Integration Check:** When all Builders in the active phase finish:
    - Verify zero import/export mismatches, contract drift, or leftover placeholders (`TODO` / stubs).
    - Confirm each Builder ran scoped checks **and** run a **full-project integration check** (build/typecheck/lint/test suite across the repo) before advancing to the next phase.
@@ -102,7 +100,7 @@ Execute the confirmed Mission Plan **one phase at a time**:
 After implementation phases finish (or after a high-risk phase):
 1. Spawn a **fresh Reviewer subagent** (`agents/reviewer.md`) in a clean context that did **not** write the code.
 2. **Independence & No-Edit Rule:** A Builder must **never** approve its own fixes, and the Reviewer must **never** edit code files directly.
-3. Have the Reviewer auto-invoke matching verification, browser-testing, or code-review skills and run real full-project build/typecheck/lint/test checks.
+3. The Reviewer follows `agents/reviewer.md` (real full-project checks, P0/P1 audit, exact PASS verdict).
 4. **Audit-and-Fix Loop (Hard Cap = 2 Passes):**
    - If the Reviewer responds `PASS — No critical issues found.`, proceed to Phase D.
    - If the Reviewer reports confirmed **P0/P1** findings, send only those confirmed findings to a **Builder** for minimal targeted fixes, then re-run a fresh **Reviewer**.

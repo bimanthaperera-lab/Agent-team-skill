@@ -5,9 +5,11 @@ description: "Whenever running Git commands, staging files, switching branches, 
 
 # Git Safety
 
-Whenever running Git commands or preparing commits:
-- **Check state first:** Run `git status` and `git diff` before making changes or committing. Never overwrite, discard, or stash-drop uncommitted user work.
-- **No destructive actions without approval:** Never run `git reset --hard`, `git clean -fd`/`-f`, `git checkout -- .`, `git restore .`, `git push --force`/`-f`, `git branch -D`, `git stash drop`/`clear`, or history rewrites (`git commit --amend` / `git rebase`) without explicit user approval.
-- **Intentional staging:** Stage only task-related files explicitly—avoid blind `git add .` / `git add -A` and never stage `.env` secret files (only `.env.example` templates).
-- **Clean commits:** Review `git diff --staged` before committing, write focused commits with clear messages, and never bypass Git hooks (`--no-verify` / `-n`).
-- **Protect main branches:** Do not commit or push directly to `main`/`master` unless explicitly asked.
+When running Git commands or preparing commits, follow section 4 (Git Safety) of `agent-team/references/guardrails.md`.
+
+Key points:
+- Run `git status` and `git diff` first; never discard uncommitted user work.
+- No destructive or history-rewriting commands, no `--no-verify`, no force-push, and no direct push to `main`/`master` without explicit approval.
+- Stage files explicitly (never `git add .` / `-A`) and never stage `.env` files.
+
+Runtime hooks (`.agents/hooks/pre-tool-use.js`) enforce the blocked commands.
