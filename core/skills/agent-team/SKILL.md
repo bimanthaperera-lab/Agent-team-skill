@@ -26,7 +26,7 @@ Classify the request before spawning subagents:
 
 ## Step 1: Load Shared Rules, Memory, Playbooks & Dynamic Skill Routing
 
-1. Read `references/guardrails.md` for universal Engineering Discipline, Minimal Code Changes, Security & Secrets, and Git Safety rules.
+1. Read `references/guardrails.md` for universal Engineering Discipline, Minimal Code Changes, Secrets & Security Approval Gate, and Git Safety rules.
 2. **Project-Agnostic Memory Lookup:** Check the workspace for a team memory file in this order (stop at the first found; skip silently if none exists):
    - `.agents/MEMORY.md`
    - `core/memory/MEMORY.md`
