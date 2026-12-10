@@ -165,6 +165,9 @@ If you installed globally and want `agent-team` to auto-trigger even in projects
 
 > Edit roles, skills, guardrails, playbooks, and memory **only inside `core/`**, then run `./sync.sh` or `.\sync.ps1` to update `.agents/` and `.claude/`.
 
+<details>
+<summary><strong>Click to expand full directory layout</strong></summary>
+
 ```text
 Agent-team-skill/
 ├── README.md
@@ -204,6 +207,8 @@ Agent-team-skill/
 ├── sync.sh                           # Sync & installer script (macOS / Linux / Git Bash)
 └── sync.ps1                          # Sync & installer script (Windows PowerShell)
 ```
+
+</details>
 
 ---
 
