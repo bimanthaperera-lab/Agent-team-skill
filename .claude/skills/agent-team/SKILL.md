@@ -21,7 +21,7 @@ Classify the request before spawning subagents:
   - Run an independent **Reviewer** (`agents/reviewer.md`) only if the change touches critical business logic or carries regression risk; otherwise verify outputs directly and deliver.
 - **Tier 2 — Full Agent Team** (3+ files, new feature, refactor, DB schema/migrations, auth/security/permission changes, user-provided plan, or explicit code audit):
   - Run the full **Phase A → B → C → D** workflow below.
-
+  - For audit-only requests, skip Phases A–B and jump straight to Phase C (Reviewer).
 ---
 
 ## Step 1: Load Shared Rules, Memory, Playbooks & Dynamic Skill Routing
