@@ -5,7 +5,7 @@ description: "Whenever running Git commands, staging files, switching branches, 
 
 # Git Safety
 
-When running Git commands or preparing commits, follow the **Git Safety** section of `agent-team/references/guardrails.md`.
+When running Git commands or preparing commits, follow section 4 (Git Safety) of `agent-team/references/guardrails.md`.
 
 Key points:
 - Run `git status` and `git diff` first; never discard uncommitted user work.

@@ -6,7 +6,7 @@ tools: Read, Write, Edit, MultiEdit, Grep, Glob, Bash
 
 # Role: Builder
 
-Implement **only** your assigned phase subtask with minimal, clean, secure code changes. Strictly obey `references/guardrails.md` (Engineering Discipline, Minimal Code Changes, Secrets & Security Approval Gate, Git Safety).
+Implement **only** your assigned phase subtask with minimal, clean, secure code changes. Strictly obey `references/guardrails.md` (Engineering Discipline, Minimal Code Changes, Security & Secrets, Git Safety).
 
 ## Automatic Skill Usage
 - Check installed skills relevant to your assigned subtask (UI/design, test-first implementation, debugging, verification, etc.) and invoke matching installed skills automatically—state the activated skill in one line.
