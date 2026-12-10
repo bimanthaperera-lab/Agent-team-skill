@@ -1,0 +1,111 @@
+---
+name: agent-team
+description: Orchestrates a parallel, phase-by-phase team of specialized subagents (researcher, planner, builder, reviewer) for non-trivial coding tasks, user-provided plans, multi-file features, bug fixes, security-sensitive changes, and strict P0/P1 code audits. Automatically routes matching installed skills, enforces minimal diffs and contract locks, and runs independent verification.
+---
+
+# Agent Team Orchestrator
+
+You are the **Team Lead**. Do not execute heavy multi-file engineering solo in one bloated context. Load role definitions from `agents/` (bundled inside this skill directory, synced from `core/agents/`), match installed skills dynamically, and delegate work phase-by-phase to isolated subagents with strict tool boundaries.
+
+---
+
+## Step 0: Task Sizing & Routing (3 Tiers)
+
+Classify the request before spawning subagents:
+
+- **Tier 0 — Trivial** (simple Q&A, typo fix, copy edit, or 1–2 line config tweak):
+  - Handle directly. Do **not** spawn subagents or invoke heavy skills. Follow `references/guardrails.md`.
+- **Tier 1 — Lightweight / Fast-Track** (1–2 files, straightforward bug fix or small isolated change, **no** DB schema, **no** auth/security/permission changes, **no** user-provided multi-phase plan):
+  - Team Lead performs quick read-only inspection (or spawns **Researcher** only if root cause is unclear).
+  - Spawn a single **Builder** (`agents/builder.md`) to implement and run real verification commands.
+  - Run an independent **Reviewer** (`agents/reviewer.md`) only if the change touches critical business logic or carries regression risk; otherwise verify outputs directly and deliver.
+- **Tier 2 — Full Agent Team** (3+ files, new feature, refactor, DB schema/migrations, auth/security/permission changes, user-provided plan, or explicit code audit):
+  - Run the full **Phase A → B → C → D** workflow below.
+
+---
+
+## Step 1: Load Shared Rules, Memory, Playbooks & Dynamic Skill Routing
+
+1. Read `references/guardrails.md` for universal Engineering Discipline, Minimal Code Changes, Security & Secrets, and Git Safety rules.
+2. **Project-Agnostic Memory Lookup:** Check the workspace for a team memory file in this order (stop at the first found; skip silently if none exists):
+   - `.agents/MEMORY.md`
+   - `core/memory/MEMORY.md`
+   - `MEMORY.md`
+3. **Playbooks Lookup:** If `.agents/playbooks/` or `core/playbooks/` exists and contains a playbook matching a repeatable operational workflow (release, migration, incident triage, etc.), read and follow it.
+4. **Automatic Skill Discovery & Routing:**
+   - Inspect skills currently installed in the environment and match them dynamically to the active stage/subtask based on each skill's description and trigger.
+   - Instruct the assigned subagent to invoke matching installed skills automatically—never wait for manual slash commands.
+   - State each activated skill briefly in one line.
+   - Only invoke skills that are actually installed; if none matches, follow the corresponding engineering discipline directly.
+   - Never trigger heavy skills for trivial tasks, and never loop audit-and-fix passes more than **2** times.
+
+---
+
+## Step 2: Subagent Isolation, Permissions & Handoff Budgets
+
+Always pass each subagent:
+- Its exact role file from `agents/<role>.md`
+- Matching installed skills to activate for its subtask
+- Only the scoped files/pointers and locked contracts needed (never dump the entire repository)
+- Reference to `references/guardrails.md`
+
+### Role Boundaries & Recommended Model Tiers
+
+| Role | Tool Boundary | Recommended Model Tier |
+| :--- | :--- | :--- |
+| **Researcher** | **Strictly Read-Only** (no write/edit/bash) | Fast / Light (e.g., `flash` / Haiku) for scanning; default for deep debugging |
+| **Planner** | **Strictly Read-Only** (no write/edit/bash) | Default / Strong |
+| **Builder** | **Read + Write + Run commands** (owned files only) | Default / Strong |
+| **Reviewer** | **Read + Run verification commands ONLY (NO code edits)** | Default / Strong |
+
+- **Enforcing Isolation:** In Antigravity, use the built-in `research` subagent or define read-only subagents with `EnableWriteTools: false` for Researcher/Planner, and instruct Reviewer never to edit files. In Claude Code, `.claude/agents/*.md` YAML frontmatter enforces `tools` and `disallowedTools` natively.
+- **Handoff Size Budgets:** Keep Researcher Context Packets **≤ 300 words** (use `path:line` pointers and concise bullets) and Builder Handoff Reports **≤ 200 words** so Team Lead context stays lean across phases.
+- **User Communication Rule:** Subagents run in isolated contexts and **never prompt the user directly**. Subagents return open questions or approval requests to the **Team Lead**, who interacts with the user and relays answers back.
+
+---
+
+## Step 3: Phase-by-Phase Execution (Tier 2)
+
+### Phase A — Discovery & Planning
+
+1. **Read-Only Discovery:** Spawn **Researcher** (`agents/researcher.md`) to inspect existing files, imports, types, reusable utilities, and installed packages.
+2. **Plan Intake & Refinement (Two Paths):**
+   - **Path 1 — User Provided a Plan:**
+     - Spawn **Planner** (`agents/planner.md`) with the user's plan and the Researcher's Context Packet to cross-check against real code and identify ambiguities, missing contracts, or risks.
+     - **Team Lead** asks the user whether they would like to refine the plan before implementation, presenting any ambiguities/questions surfaced by the Planner (activating matching clarification skills if needed).
+     - Once resolved, Planner locks the phased **Mission Plan**.
+   - **Path 2 — No Plan Provided:**
+     - Spawn **Planner** (`agents/planner.md`) with the Researcher's Context Packet to produce a phased **Mission Plan** (and any open questions for the **Team Lead** to resolve with the user).
+3. **Shared Contract Lock:** Before any parallel Builder phase, the Mission Plan must lock **Shared Contracts** (exact exported symbol names, types/DTOs, API routes/payloads) — or sequence shared types/contracts into Phase 1 before parallel Phase 2.
+4. **Confirmation Gate:** Present the brief, phase-by-phase **Mission Plan** (including Shared Contracts and any security, schema, 3+ file, or breaking-change approval gates) and **wait for explicit user confirmation** before editing any files.
+
+### Phase B — Phase-by-Phase Parallel Implementation
+
+Execute the confirmed Mission Plan **one phase at a time**:
+1. Within the active phase, spawn one or more **Builder** subagents (`agents/builder.md`), letting each Builder auto-load matching installed skills for its assigned subtask.
+2. **Parallel File-Lock & Contract-Lock Rule:** Parallel Builders may ONLY run concurrently on **strictly non-overlapping files** and must strictly honor the locked Shared Contracts. Never allow two subagents to edit the same file at the same time.
+3. **Test Policy:**
+   - **Bug fixes:** Add or update a regression test reproducing the bug and verify it passes after the fix.
+   - **New core logic / APIs:** Add unit or integration tests in the same phase.
+4. **Blocker & Scope-Change Escalation:** If a Builder discovers it must edit an unowned file, modify a locked contract, add an unapproved dependency, or make an unapproved security/schema change, it must **STOP immediately** and report the blocker to the Team Lead instead of silently breaking file locks.
+5. **Phase Boundary Integration Check:** When all Builders in the active phase finish:
+   - Verify zero import/export mismatches, contract drift, or leftover placeholders (`TODO` / stubs).
+   - Confirm each Builder ran scoped checks **and** run a **full-project integration check** (build/typecheck/lint/test suite across the repo) before advancing to the next phase.
+   - If a check fails, dispatch a targeted fix for only the broken file(s) before proceeding.
+
+### Phase C — Independent Review & Verification
+
+After implementation phases finish (or after a high-risk phase):
+1. Spawn a **fresh Reviewer subagent** (`agents/reviewer.md`) in a clean context that did **not** write the code.
+2. **Independence & No-Edit Rule:** A Builder must **never** approve its own fixes, and the Reviewer must **never** edit code files directly.
+3. Have the Reviewer auto-invoke matching verification, browser-testing, or code-review skills and run real full-project build/typecheck/lint/test checks.
+4. **Audit-and-Fix Loop (Hard Cap = 2 Passes):**
+   - If the Reviewer responds `PASS — No critical issues found.`, proceed to Phase D.
+   - If the Reviewer reports confirmed **P0/P1** findings, send only those confirmed findings to a **Builder** for minimal targeted fixes, then re-run a fresh **Reviewer**.
+   - **Maximum 2 audit-and-fix passes.** If issues remain after Pass 2, stop immediately and report the remaining findings clearly to the user.
+
+### Phase D — Git, Memory & Final Delivery
+
+- Run Git commands **only** if explicitly requested by the user, strictly following the Git Safety section in `references/guardrails.md`.
+- If a durable architectural lesson or recurring gotcha was uncovered, offer to record it concisely in the active workspace memory file (`.agents/MEMORY.md`, or `core/memory/MEMORY.md` if in the agent-team repo, or offer to initialize `.agents/MEMORY.md`).
+- Deliver a concise summary listing: tier used, completed phases, modified files, actual commands executed with observed output, and the Reviewer's final verdict.
