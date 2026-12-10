@@ -3,6 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CORE_AGENTS="${SCRIPT_DIR}/core/agents"
+CORE_PLAYBOOKS="${SCRIPT_DIR}/core/playbooks"
 CORE_SKILLS="${SCRIPT_DIR}/core/skills"
 ANTIGRAVITY_RULES="${SCRIPT_DIR}/.agents/rules"
 ANTIGRAVITY_HOOKS="${SCRIPT_DIR}/.agents/hooks"
@@ -53,11 +54,17 @@ sync_skill_bundle() {
     skill_name="$(basename "$skill_path")"
     rm -rf "${skills_dest}/${skill_name}"
     cp -R "$skill_path" "${skills_dest}/${skill_name}"
-    # Bundle core/agents inside agent-team skill so it stays self-contained anywhere it is installed
+    # Bundle core/agents and core/playbooks inside agent-team skill so it stays self-contained anywhere it is installed
     if [[ "$skill_name" == "agent-team" ]]; then
       rm -rf "${skills_dest}/${skill_name}/agents"
       mkdir -p "${skills_dest}/${skill_name}/agents"
       cp -R "${CORE_AGENTS}/." "${skills_dest}/${skill_name}/agents/"
+
+      if [[ -d "$CORE_PLAYBOOKS" ]]; then
+        rm -rf "${skills_dest}/${skill_name}/playbooks"
+        mkdir -p "${skills_dest}/${skill_name}/playbooks"
+        cp -R "${CORE_PLAYBOOKS}/." "${skills_dest}/${skill_name}/playbooks/"
+      fi
     fi
     echo "Synced skill -> ${skills_dest}/${skill_name}"
   done

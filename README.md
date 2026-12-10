@@ -184,8 +184,12 @@ Agent-team-skill/
 │   │       ├── SKILL.md              # Main orchestrator skill (3-tier sizing, contracts, routing)
 │   │       └── references/
 │   │           └── guardrails.md     # Canonical Engineering, Minimal Diff, Secrets & Git Safety rules
-│   ├── playbooks/                    # Repeatable multi-step operational runbooks (auto-checked)
-│   │   └── README.md
+│   ├── playbooks/                    # Repeatable multi-step operational runbooks (auto-checked & bundled)
+│   │   ├── README.md                 # Playbook index
+│   │   ├── feature-delivery.md       # End-to-end feature / user-plan intake -> phased build -> P0/P1 review
+│   │   ├── bug-hotfix.md             # Fast root-cause isolation -> minimal patch + regression test -> verify
+│   │   ├── pre-release.md            # Pre-merge/deploy checks, security/secrets, migrations & safe Git
+│   │   └── schema-migration.md       # DB/API breaking changes, approval gates, rollback & expand/contract
 │   └── memory/
 │       └── MEMORY.md                 # Shared learnings & project decisions
 ├── .agents/                          # Antigravity adapter
@@ -195,7 +199,7 @@ Agent-team-skill/
 │   ├── rules/
 │   │   └── git-safety.md             # model_decision rule for Git operations
 │   └── skills/
-│       └── agent-team/               # Synced self-contained skill bundle (SKILL.md, agents/, references/)
+│       └── agent-team/               # Synced self-contained bundle (SKILL.md, agents/, playbooks/, references/)
 ├── .claude/                          # Claude Code adapter
 │   ├── settings.json                 # Hook configuration
 │   ├── hooks/
@@ -203,7 +207,7 @@ Agent-team-skill/
 │   │   └── stop.sh                   # Lightweight session wrap-up reminder
 │   ├── agents/                       # Synced non-destructively from core/agents/
 │   └── skills/
-│       └── agent-team/               # Synced self-contained skill bundle (SKILL.md, agents/, references/)
+│       └── agent-team/               # Synced self-contained bundle (SKILL.md, agents/, playbooks/, references/)
 ├── sync.sh                           # Sync & installer script (macOS / Linux / Git Bash)
 └── sync.ps1                          # Sync & installer script (Windows PowerShell)
 ```
@@ -215,7 +219,14 @@ Agent-team-skill/
 ## Memory & Playbooks
 
 - **Project-Agnostic Memory:** The orchestrator checks `.agents/MEMORY.md` → `core/memory/MEMORY.md` → `MEMORY.md` (in that order) and skips silently if none exist.
-- **Playbooks:** Drop repeatable operational runbooks (releases, migrations, incident triage) into `.agents/playbooks/` or `core/playbooks/` and `agent-team` will automatically pick them up when relevant.
+- **Built-In Operational Playbooks** (resolved in order: `.agents/playbooks/` → `core/playbooks/` → bundled `playbooks/`):
+
+| Playbook | File | Purpose |
+| :--- | :--- | :--- |
+| **Feature Delivery** | [`core/playbooks/feature-delivery.md`](./core/playbooks/feature-delivery.md) | End-to-end feature or user-provided plan intake, refinement, contract lock, phased build, and independent P0/P1 review. |
+| **Bug Triage & Hotfix** | [`core/playbooks/bug-hotfix.md`](./core/playbooks/bug-hotfix.md) | Fast flow for production/runtime bugs: Researcher root-cause isolation → minimal patch + regression test → Reviewer verification. |
+| **Pre-Release / Deploy** | [`core/playbooks/pre-release.md`](./core/playbooks/pre-release.md) | Pre-merge/pre-deploy gate: build/typecheck/lint/tests, secrets & security audit, DB migration check, and safe Git/PR checklist. |
+| **DB / API Migration** | [`core/playbooks/schema-migration.md`](./core/playbooks/schema-migration.md) | Breaking-change audit, mandatory approval gates, rollback plan, and backward-compatible expand → migrate → contract phases. |
 
 ---
 

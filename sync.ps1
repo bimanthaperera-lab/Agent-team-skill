@@ -7,6 +7,7 @@ $ErrorActionPreference = "Stop"
 
 $ScriptDir = $PSScriptRoot
 $CoreAgents = Join-Path $ScriptDir "core\agents"
+$CorePlaybooks = Join-Path $ScriptDir "core\playbooks"
 $CoreSkills = Join-Path $ScriptDir "core\skills"
 $AntigravityRules = Join-Path $ScriptDir ".agents\rules"
 $AntigravityHooks = Join-Path $ScriptDir ".agents\hooks"
@@ -34,6 +35,14 @@ function Sync-SkillBundle {
                 Remove-Item -Recurse -Force $BundledAgents
             }
             Copy-Item -Recurse -Force $CoreAgents $BundledAgents
+
+            if (Test-Path $CorePlaybooks) {
+                $BundledPlaybooks = Join-Path $DestSkill "playbooks"
+                if (Test-Path $BundledPlaybooks) {
+                    Remove-Item -Recurse -Force $BundledPlaybooks
+                }
+                Copy-Item -Recurse -Force $CorePlaybooks $BundledPlaybooks
+            }
         }
         Write-Host "Synced skill -> $DestSkill"
     }
