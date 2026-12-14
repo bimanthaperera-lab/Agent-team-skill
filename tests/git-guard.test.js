@@ -127,6 +127,7 @@ describe("git-guard evaluateCommand — direct push to protected branch (force_a
 });
 
 describe("git-guard evaluateCommand — safe commands (allow, zero false positives)", () => {
+  const safeOpts = { resolveBranch: () => "feat/safe-branch" };
   const allowedCommands = [
     "git status",
     "git diff",
@@ -153,7 +154,7 @@ describe("git-guard evaluateCommand — safe commands (allow, zero false positiv
 
   for (const cmd of allowedCommands) {
     it(`allows: ${cmd}`, () => {
-      const res = evaluateCommand(cmd);
+      const res = evaluateCommand(cmd, safeOpts);
       assert.equal(res.decision, "allow", `Expected allow for: ${cmd}, got ${JSON.stringify(res)}`);
     });
   }

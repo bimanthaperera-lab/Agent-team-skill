@@ -160,7 +160,7 @@ function tokenizeArgs(str) {
         raw += ch;
         i++;
         while (i < str.length && str[i] !== q) {
-          if (q === '"' && str[i] === "\\" && i + 1 < str.length) {
+          if (q === '"' && str[i] === "\\" && i + 1 < str.length && '"\\$`'.includes(str[i + 1])) {
             raw += str[i] + str[i + 1];
             value += str[i + 1];
             i += 2;
@@ -193,6 +193,9 @@ function baseName(tokenValue) {
 
 function parseGitCommand(tokens) {
   let idx = 0;
+  const repoDirs = [];
+  let gitDir = null;
+
   while (idx < tokens.length) {
     const val = tokens[idx].value;
     if (val === "&") {
@@ -200,6 +203,7 @@ function parseGitCommand(tokens) {
       continue;
     }
     if (!tokens[idx].quoted && /^[A-Za-z_][A-Za-z0-9_]*=/.test(val)) {
+      if (val.startsWith("GIT_DIR=") && val.length > 8) gitDir = val.slice(8);
       idx++;
       continue;
     }
@@ -208,11 +212,23 @@ function parseGitCommand(tokens) {
       idx++;
       while (idx < tokens.length) {
         const t = tokens[idx].value;
-        if (t === "-u" || t === "-C" || t === "--unset" || t === "--chdir") {
+        if (t === "-C" || t === "--chdir") {
+          if (idx + 1 < tokens.length) repoDirs.push(tokens[idx + 1].value);
+          idx += 2;
+          continue;
+        }
+        if (t.startsWith("--chdir=")) {
+          const dirVal = t.slice("--chdir=".length);
+          if (dirVal) repoDirs.push(dirVal);
+          idx++;
+          continue;
+        }
+        if (t === "-u" || t === "--unset") {
           idx += 2;
           continue;
         }
         if (t.startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) {
+          if (t.startsWith("GIT_DIR=") && t.length > 8) gitDir = t.slice(8);
           idx++;
           continue;
         }
@@ -237,9 +253,29 @@ function parseGitCommand(tokens) {
   idx++;
 
   while (idx < tokens.length) {
-    const tok = tokens[idx];
-    if (!tok.value.startsWith("-") || tok.value.length <= 1) break;
-    if (GIT_GLOBAL_VALUE_FLAGS.has(tok.value)) {
+    const val = tokens[idx].value;
+    if (!val.startsWith("-") || val.length <= 1) break;
+    if (val === "-C") {
+      if (idx + 1 < tokens.length) repoDirs.push(tokens[idx + 1].value);
+      idx += 2;
+      continue;
+    }
+    if (val.startsWith("-C") && val.length > 2) {
+      repoDirs.push(val.slice(2));
+      idx++;
+      continue;
+    }
+    if (val === "--git-dir") {
+      if (idx + 1 < tokens.length) gitDir = tokens[idx + 1].value || null;
+      idx += 2;
+      continue;
+    }
+    if (val.startsWith("--git-dir=")) {
+      gitDir = val.slice("--git-dir=".length) || null;
+      idx++;
+      continue;
+    }
+    if (GIT_GLOBAL_VALUE_FLAGS.has(val)) {
       idx += 2;
       continue;
     }
@@ -247,7 +283,7 @@ function parseGitCommand(tokens) {
   }
 
   if (idx >= tokens.length) return null;
-  return { subcmd: tokens[idx].value.toLowerCase(), args: tokens.slice(idx + 1) };
+  return { subcmd: tokens[idx].value.toLowerCase(), args: tokens.slice(idx + 1), repoDirs, gitDir };
 }
 
 function splitFlagsAndPositionals(args, valueFlags = new Set()) {

@@ -3,10 +3,10 @@
 
 /**
  * Automated harness verification script:
- * 1. Runs hook regression tests (node --test tests/git-guard.test.js)
+ * 1. Auto-discovers and runs all tests/*.test.js suites via node --test
  * 2. Verifies byte-for-byte sync parity across core/, .agents/, and .claude/
  * 3. Checks LF-only line endings and trailing newlines on managed files
- * 4. Validates JSON hook configs and referenced hook scripts
+ * 4. Validates JSON hook configs and required scripts/files
  * 5. Enforces the 400-line source file guardrail on JS modules
  */
 
@@ -40,6 +40,14 @@ function listFiles(dir, filterFn = () => true) {
   return results;
 }
 
+function sortDeterministic(files) {
+  return [...files].sort((a, b) => {
+    const ra = rel(a);
+    const rb = rel(b);
+    return ra < rb ? -1 : ra > rb ? 1 : 0;
+  });
+}
+
 function assertIdentical(src, dest) {
   if (!fs.existsSync(src)) {
     recordError(`Missing source file: ${rel(src)}`);
@@ -52,18 +60,25 @@ function assertIdentical(src, dest) {
   const a = fs.readFileSync(src);
   const b = fs.readFileSync(dest);
   if (!a.equals(b)) {
-    recordError(`Sync drift detected: ${rel(dest)} differs from ${rel(src)} (run sync.sh / sync.ps1)`);
+    recordError(`Sync drift detected: ${rel(dest)} differs from ${rel(src)} (run node scripts/sync.js, ./sync.sh, or .\\sync.ps1)`);
   }
 }
 
-// 1. Run hook unit & CLI tests
-console.log("[1/5] Running hook regression tests...");
-const testRun = spawnSync(process.execPath, ["--test", path.join(ROOT, "tests", "git-guard.test.js")], {
-  cwd: ROOT,
-  stdio: "inherit",
-});
-if (testRun.status !== 0) {
-  recordError(`Hook tests failed with exit code ${testRun.status}`);
+// 1. Auto-discover and run all tests/*.test.js suites
+const testFiles = sortDeterministic(
+  listFiles(path.join(ROOT, "tests"), (f) => f.endsWith(".test.js"))
+);
+console.log(`[1/5] Running regression tests (${testFiles.length} suite(s))...`);
+if (testFiles.length === 0) {
+  recordError("No test files found matching tests/*.test.js");
+} else {
+  const testRun = spawnSync(process.execPath, ["--test", ...testFiles], {
+    cwd: ROOT,
+    stdio: "inherit",
+  });
+  if (testRun.status !== 0) {
+    recordError(`Regression tests failed with exit code ${testRun.status}`);
+  }
 }
 
 // 2. Sync parity checks
@@ -98,25 +113,28 @@ for (const file of listFiles(path.join(ROOT, "core", "hooks"), (f) => f.endsWith
 
 // 3. LF line endings and trailing newline hygiene
 console.log("[3/5] Checking LF line endings and trailing newlines...");
-const managedExts = new Set([".md", ".js", ".sh", ".json"]);
-const dirsToCheck = ["core", ".agents", ".claude", "scripts", "tests"];
-const filesToCheck = [
-  ...dirsToCheck.flatMap((d) => listFiles(path.join(ROOT, d), (f) => managedExts.has(path.extname(f)))),
-  ...["AGENTS.md", "CLAUDE.md", "README.md", "sync.sh"].map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f)),
-];
+const managedExts = new Set([".md", ".js", ".sh", ".json", ".yml", ".yaml", ".ps1"]);
+const dirsToCheck = ["core", ".agents", ".claude", "scripts", "tests", ".github"];
+const rootFilesToCheck = ["AGENTS.md", "CLAUDE.md", "README.md", "sync.sh", "sync.ps1", ".gitattributes"];
+const filesToCheck = sortDeterministic([
+  ...dirsToCheck.flatMap((d) => listFiles(path.join(ROOT, d), (f) => managedExts.has(path.extname(f).toLowerCase()))),
+  ...rootFilesToCheck.map((f) => path.join(ROOT, f)).filter((f) => fs.existsSync(f)),
+]);
 
 for (const file of filesToCheck) {
   const text = fs.readFileSync(file, "utf8");
   if (text.includes("\r\n")) {
     recordError(`CRLF line endings found in ${rel(file)} (expected LF)`);
+  } else if (text.includes("\r")) {
+    recordError(`CR line endings found in ${rel(file)} (expected LF)`);
   }
   if (text.length > 0 && !text.endsWith("\n")) {
     recordError(`Missing trailing newline in ${rel(file)}`);
   }
 }
 
-// 4. JSON configs & referenced hook scripts
-console.log("[4/5] Validating hook JSON configs and referenced scripts...");
+// 4. JSON configs & required scripts/files
+console.log("[4/5] Validating hook JSON configs and required files...");
 for (const jsonRel of [".agents/hooks.json", ".claude/settings.json"]) {
   const full = path.join(ROOT, jsonRel);
   if (!fs.existsSync(full)) {
@@ -130,25 +148,39 @@ for (const jsonRel of [".agents/hooks.json", ".claude/settings.json"]) {
   }
 }
 
-for (const scriptRel of [
+const requiredFiles = [
   ".agents/hooks/pre-tool-use.js",
+  ".agents/hooks/file-guard.js",
   ".agents/hooks/git-guard.js",
+  ".agents/hooks/git-branch.js",
   ".agents/hooks/shell-parser.js",
   ".claude/hooks/pre-tool-use.sh",
-  ".claude/hooks/git-guard.js",
-  ".claude/hooks/shell-parser.js",
+  ".claude/hooks/file-guard.sh",
   ".claude/hooks/stop.sh",
-]) {
-  if (!fs.existsSync(path.join(ROOT, scriptRel))) {
-    recordError(`Missing referenced hook script: ${scriptRel}`);
+  ".claude/hooks/file-guard.js",
+  ".claude/hooks/git-guard.js",
+  ".claude/hooks/git-branch.js",
+  ".claude/hooks/shell-parser.js",
+  "scripts/sync.js",
+  "scripts/lib/json-merge.js",
+  "scripts/doctor.js",
+  "tests/scenarios.md",
+  ".github/workflows/verify.yml",
+  ".gitattributes",
+];
+
+for (const fileRel of requiredFiles) {
+  if (!fs.existsSync(path.join(ROOT, fileRel))) {
+    recordError(`Missing required file: ${fileRel}`);
   }
 }
 
 // 5. Source file line-limit guardrail (<= 400 lines)
 console.log("[5/5] Checking JS source file line-limit guardrail (<= 400 lines)...");
 const jsDirs = [path.join(ROOT, "core", "hooks"), path.join(ROOT, "scripts"), path.join(ROOT, "tests")];
-for (const file of jsDirs.flatMap((d) => listFiles(d, (f) => f.endsWith(".js")))) {
-  const lines = fs.readFileSync(file, "utf8").split("\n").length - 1;
+for (const file of sortDeterministic(jsDirs.flatMap((d) => listFiles(d, (f) => f.endsWith(".js"))))) {
+  const text = fs.readFileSync(file, "utf8");
+  const lines = text.length === 0 ? 0 : (text.endsWith("\n") ? text.split("\n").length - 1 : text.split("\n").length);
   if (lines > 400) {
     recordError(`File exceeds 400-line guardrail (${lines} lines): ${rel(file)}`);
   }

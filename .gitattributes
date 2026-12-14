@@ -1,0 +1,14 @@
+# Enforce LF line endings across all OS checkouts (prevents Windows CRLF drift)
+* text=auto eol=lf
+
+*.md text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.mjs text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf

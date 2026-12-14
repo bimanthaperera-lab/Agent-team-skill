@@ -1,0 +1,39 @@
+name: Verify Harness
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Disable Git autocrlf before checkout
+        run: git config --global core.autocrlf false
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run harness verification
+        run: node scripts/verify.js
+
+      - name: Smoke-test sync CLI help
+        run: node scripts/sync.js --help
+
+      - name: Run repo sync
+        run: node scripts/sync.js
+
+      - name: Verify zero sync drift
+        run: git diff --exit-code

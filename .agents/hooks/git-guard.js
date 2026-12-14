@@ -17,6 +17,7 @@ const {
   splitFlagsAndPositionals,
   unwrapShellWrapper,
 } = require("./shell-parser.js");
+const { resolveCurrentBranch } = require("./git-branch.js");
 
 const SAFE_ENV_TEMPLATES = new Set([".env.example", ".env.sample", ".env.template"]);
 const PROTECTED_BRANCHES = new Set(["main", "master", "refs/heads/main", "refs/heads/master"]);
@@ -38,11 +39,40 @@ function isProtectedRef(ref) {
   return PROTECTED_BRANCHES.has(ref.replace(/^\+/, "").trim());
 }
 
+function isRemoteUrl(value) {
+  return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(value) || /^[^/:\s]+@[^/:\s]+:/.test(value);
+}
+
 function hasShortFlag(flags, letter) {
   return flags.some((f) => /^-[a-zA-Z]+$/.test(f) && f.slice(1).includes(letter));
 }
 
-function checkGitTokens(tokens) {
+function normalizeOptions(optionsOrDepth) {
+  if (typeof optionsOrDepth === "number") {
+    return { depth: optionsOrDepth };
+  }
+  if (optionsOrDepth && typeof optionsOrDepth === "object") {
+    return optionsOrDepth;
+  }
+  return {};
+}
+
+function extractCwd(payload) {
+  if (payload && typeof payload.cwd === "string" && payload.cwd.trim()) {
+    return payload.cwd;
+  }
+  if (
+    payload &&
+    Array.isArray(payload.workspacePaths) &&
+    typeof payload.workspacePaths[0] === "string" &&
+    payload.workspacePaths[0].trim()
+  ) {
+    return payload.workspacePaths[0];
+  }
+  return process.cwd();
+}
+
+function checkGitTokens(tokens, opts = {}) {
   const parsed = parseGitCommand(tokens);
   if (!parsed) return null;
   const { subcmd, args } = parsed;
@@ -86,9 +116,16 @@ function checkGitTokens(tokens) {
     if (flags.includes("--no-verify")) {
       return { decision: "deny", reason: "Blocked by guardrail: bypassing Git hooks ('git push --no-verify') is not allowed." };
     }
+    const isDelete = flags.includes("--delete") || hasShortFlag(flags, "d");
     const hasRepoFlag = flags.some((f) => f === "--repo" || f.startsWith("--repo="));
-    const refspecs = positionals.length > 1 ? positionals.slice(1).map((p) => p.tok.value) : positionals.map((p) => p.tok.value);
+    const isSingleRemoteUrl = positionals.length === 1 && !hasRepoFlag && isRemoteUrl(positionals[0].tok.value);
+    const refspecs = isSingleRemoteUrl
+      ? []
+      : positionals.length > 1
+        ? positionals.slice(1).map((p) => p.tok.value)
+        : positionals.map((p) => p.tok.value);
     let pendingForceAsk = null;
+    let pushesCurrentBranch = false;
     for (const ref of refspecs) {
       if (ref.startsWith("+")) {
         return { decision: "deny", reason: `Blocked by guardrail: force-push refspec ('${ref}') requires explicit user execution/approval.` };
@@ -98,17 +135,42 @@ function checkGitTokens(tokens) {
       if (colonIdx === 0 && isProtectedRef(dest)) {
         return { decision: "deny", reason: `Blocked by guardrail: deleting protected branch ('${ref}') is not allowed.` };
       }
-      if ((flags.includes("--delete") || hasShortFlag(flags, "d")) && isProtectedRef(dest)) {
+      if (isDelete && isProtectedRef(dest)) {
         return { decision: "deny", reason: `Blocked by guardrail: deleting protected branch ('${dest}') is not allowed.` };
       }
-      if (!pendingForceAsk && (positionals.length > 1 || hasRepoFlag) && isProtectedRef(dest)) {
+      const hasRefspecContext = positionals.length > 1 || hasRepoFlag;
+      if (!pendingForceAsk && hasRefspecContext && isProtectedRef(dest)) {
         pendingForceAsk = { decision: "force_ask", reason: `Guardrail confirmation required: direct push to protected branch '${dest}' requires explicit user approval.` };
       }
       if (!pendingForceAsk && positionals.length === 1 && colonIdx >= 0 && isProtectedRef(dest)) {
         pendingForceAsk = { decision: "force_ask", reason: `Guardrail confirmation required: direct push to protected branch '${dest}' requires explicit user approval.` };
       }
+      if (!isDelete && hasRefspecContext && (ref === "HEAD" || dest === "HEAD" || ref === ":")) {
+        pushesCurrentBranch = true;
+      }
+    }
+    if (flags.includes("--all") || flags.includes("--mirror")) {
+      const flag = flags.includes("--mirror") ? "--mirror" : "--all";
+      return {
+        decision: "force_ask",
+        reason: `Guardrail confirmation required: 'git push ${flag}' may push protected branches or alter remote refs and requires explicit user approval.`,
+      };
     }
     if (pendingForceAsk) return pendingForceAsk;
+    const noExplicitRefspec =
+      positionals.length === 0 ||
+      isSingleRemoteUrl ||
+      (positionals.length === 1 && !hasRepoFlag && !positionals[0].tok.value.includes(":"));
+    if (!isDelete && (noExplicitRefspec || pushesCurrentBranch)) {
+      const resolveBranchFn = typeof opts.resolveBranch === "function" ? opts.resolveBranch : resolveCurrentBranch;
+      const branch = resolveBranchFn({ cwd: opts.cwd, repoDirs: parsed.repoDirs, gitDir: parsed.gitDir });
+      if (typeof branch === "string" && isProtectedRef(branch)) {
+        return {
+          decision: "force_ask",
+          reason: `Guardrail confirmation required: direct push while on protected branch '${branch}' requires explicit user approval.`,
+        };
+      }
+    }
   }
 
   if (subcmd === "commit") {
@@ -166,10 +228,13 @@ function checkGitTokens(tokens) {
   return null;
 }
 
-function evaluateCommand(cmd, depth = 0) {
+function evaluateCommand(cmd, optionsOrDepth = {}) {
+  const opts = normalizeOptions(optionsOrDepth);
+  const depth = typeof opts.depth === "number" ? opts.depth : 0;
   if (typeof cmd !== "string" || !cmd.trim() || depth > 5) {
     return { decision: "allow" };
   }
+  const childOpts = { cwd: opts.cwd, resolveBranch: opts.resolveBranch, depth: depth + 1 };
 
   let worst = { decision: "allow" };
   const record = (res) => {
@@ -179,7 +244,7 @@ function evaluateCommand(cmd, depth = 0) {
   };
 
   for (const sub of extractSubstitutions(cmd)) {
-    record(evaluateCommand(sub, depth + 1));
+    record(evaluateCommand(sub, childOpts));
     if (worst.decision === "deny") return worst;
   }
 
@@ -188,12 +253,12 @@ function evaluateCommand(cmd, depth = 0) {
     const tokens = tokenizeArgs(seg);
     if (!tokens.length) continue;
 
-    record(checkGitTokens(tokens));
+    record(checkGitTokens(tokens, opts));
     if (worst.decision === "deny") return worst;
 
     const wrapped = unwrapShellWrapper(tokens);
     if (wrapped) {
-      record(evaluateCommand(wrapped, depth + 1));
+      record(evaluateCommand(wrapped, childOpts));
       if (worst.decision === "deny") return worst;
     }
   }
@@ -231,7 +296,8 @@ function runCli() {
         return args.CommandLine || args.commandLine || args.command || "";
       })();
 
-  const result = evaluateCommand(cmd);
+  const cwd = extractCwd(payload);
+  const result = evaluateCommand(cmd, { cwd });
   if (isClaude) {
     if (result.decision === "deny" || result.decision === "force_ask") {
       process.stderr.write(`Blocked by pre-tool-use guardrail: ${result.reason}\n`);
