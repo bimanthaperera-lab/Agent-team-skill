@@ -15,6 +15,21 @@ function emit(payload) {
   process.exit(0);
 }
 
+function extractCwd(payload) {
+  if (payload && typeof payload.cwd === "string" && payload.cwd.trim()) {
+    return payload.cwd;
+  }
+  if (
+    payload &&
+    Array.isArray(payload.workspacePaths) &&
+    typeof payload.workspacePaths[0] === "string" &&
+    payload.workspacePaths[0].trim()
+  ) {
+    return payload.workspacePaths[0];
+  }
+  return process.cwd();
+}
+
 function main() {
   let raw = "";
   try {
@@ -36,7 +51,8 @@ function main() {
 
   const args = payload && payload.toolCall && payload.toolCall.args ? payload.toolCall.args : {};
   const cmd = args.CommandLine || args.commandLine || args.command || "";
-  const result = evaluateCommand(cmd);
+  const cwd = extractCwd(payload);
+  const result = evaluateCommand(cmd, { cwd });
 
   if (result.decision === "allow") {
     emit({ decision: "allow" });

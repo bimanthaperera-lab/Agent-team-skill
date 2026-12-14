@@ -24,7 +24,7 @@ Running complex engineering tasks in one bloated agent context causes hallucinat
 - **Explicit Skill Assignment (No Free Auto-Routing):** Uses a deterministic Role × Trigger skill matrix so subagents load only explicitly assigned skills (and ask the user to install or fall back if a recommended skill is missing).
 - **Shared Contract Locks:** Locks exported signatures, DTOs, and API shapes before parallel Builders touch strictly non-overlapping files.
 - **True Independent Verification:** A fresh Reviewer (read + verify only, never edits code) runs real build/typecheck/lint/test commands and audits strictly for confirmed P0/P1 issues (hard cap: 2 passes).
-- **Dual-Platform Runtime Hooks:** Blocks destructive Git commands, blind `git add .`, and `.env` staging at tool-execution time on both Antigravity and Claude Code.
+- **Dual-Platform Runtime Hooks:** Blocks destructive Git commands, protected-branch pushes, blind `git add .`, `.env` staging/edits, and >400-line source-file growth at tool-execution time on both Antigravity and Claude Code.
 
 ---
 
@@ -91,24 +91,27 @@ Recommended companion skills (two non-overlapping sources):
 
 ## Runtime Safety Guardrails
 
-Both platforms share a single canonical rule engine in `core/hooks/git-guard.js` + `core/hooks/shell-parser.js` (synced automatically to `.agents/hooks/` and `.claude/hooks/` by `./sync.sh` and `.\sync.ps1`) that evaluates shell commands before execution — including commands nested inside shell wrappers (`bash -c`, `cmd /c`, PowerShell `&`, and `$(...)` / backtick substitutions):
+Both platforms share canonical rule engines in `core/hooks/` (`git-guard.js`, `git-branch.js`, `shell-parser.js`, and `file-guard.js` — synced automatically to `.agents/hooks/` and `.claude/hooks/` by `node scripts/sync.js`, `./sync.sh`, and `.\sync.ps1`) that evaluate shell commands and file edits before execution — including commands nested inside shell wrappers (`bash -c`, `cmd /c`, PowerShell `&`, and `$(...)` / backtick substitutions):
 
-- **Antigravity:** `.agents/hooks.json` → `.agents/hooks/pre-tool-use.js` → `git-guard.js` (cross-platform Node.js, strict protojson stdout contract)
-- **Claude Code:** `.claude/settings.json` → `.claude/hooks/pre-tool-use.sh` → `git-guard.js` (Node.js primary + verified Python/`jq` fallback) + `stop.sh`
+- **Antigravity:** `.agents/hooks.json` → `.agents/hooks/pre-tool-use.js` → `git-guard.js` (`+ git-branch.js`, `shell-parser.js`) for `run_command`, and `.agents/hooks/file-guard.js` for file write/edit tools (cross-platform Node.js, strict protojson stdout contract)
+- **Claude Code:** `.claude/settings.json` → `.claude/hooks/pre-tool-use.sh` → `git-guard.js` (Node.js primary + verified Python/`jq` fallback) for `Bash`, `.claude/hooks/file-guard.sh` → `file-guard.js` for `Write|Edit|MultiEdit`, plus `stop.sh`
 
 | Category | Blocked / Gated Automatically | Allowed Safely |
 | :--- | :--- | :--- |
 | **Destructive Git** | `git reset --hard`, `git clean -f`/`-fd`, `git checkout -f`/`--force`, `git checkout -- .`/`"."`/`./`, `git restore .`/`"."`/`./`, `git push --force`/`-f`/`-uf`, force-push refspecs (`+branch`), `git branch -D`/`-df`/`--delete --force`, `git rebase`, `git stash drop`/`clear` | `git status`, `git diff`, `git branch -d`, `git push -u origin <branch>`, `git checkout <file>` |
-| **Protected Branches** | Direct push to `main`/`master` (`force_ask` confirmation in Antigravity / blocked in Claude Code); deleting `main`/`master` (`:main`, `--delete main`) | Pushing to feature/topic branches (`git push -u origin feat/...`) |
+| **Protected Branches** | Direct push to `main`/`master` — including branch-aware bare `git push`, `git push <remote>`, and `HEAD` pushes while on `main`/`master`, plus unconditional `git push --all` and `git push --mirror` (`force_ask` in Antigravity / blocked in Claude Code); deleting `main`/`master` (`:main`, `--delete main`) | Pushing to feature/topic branches (`git push -u origin feat/...`) or bare `git push` while on a non-protected branch |
 | **History / Hook Bypass** | `git commit --amend`, `git commit --no-verify`/`-n`/`-nm`, `git push --no-verify` | Normal commits and pushes (including quoted messages mentioning flags or `;` / `\|`) |
 | **Staging & Secrets** | `git add .`/`"."`/`./`, `git add -A`, `git add --all`, `git add .env`, `.env.local`, `.env*`, `path/.env.production` | Explicit file staging, `.env.example`, `.env.sample`, `.env.template`, `.gitignore` |
+| **File Edits & Line Limit** | `file-guard.js` (+ `.claude/hooks/file-guard.sh`) blocks direct writes/edits to sensitive `.env*` files; gates creating or growing eligible source files past **400 lines** (`force_ask` in Antigravity / blocked in Claude Code) | Editing `.env.example`/`.sample`/`.template`, normal source files `<= 400` lines, and shrinking/same-size edits on legacy >400-line files |
 | **Shell Wrappers** | Destructive/unsafe Git commands wrapped in `bash -c`, `sh -c`, `cmd /c`, PowerShell `&` / `pwsh -c`, or `$(...)` command substitutions | Safe wrapped commands (e.g., `bash -c "git status"`) |
 
 ---
 
 ## Installation & Sync
 
-Symlinks are avoided intentionally so Antigravity and Windows environments read all files reliably. Agent syncing is **non-destructive**: only the 4 managed agent files (`researcher.md`, `planner.md`, `builder.md`, `reviewer.md`) are updated, preserving any other custom agents in `~/.claude/agents/` or target projects.
+All syncing is powered by the unified cross-platform Node.js CLI `node scripts/sync.js`, with `./sync.sh` (macOS / Linux / Git Bash) and `.\sync.ps1` (Windows PowerShell) provided as thin wrappers.
+
+Symlinks are avoided intentionally so Antigravity and Windows environments read all files reliably. Syncing is **non-destructive**: only the 4 managed agent files (`researcher.md`, `planner.md`, `builder.md`, `reviewer.md`) are updated, and JSON hook configs are safely merged to preserve any existing user hooks or custom settings.
 
 ### 1. Clone the Repository
 
@@ -119,40 +122,47 @@ cd Agent-team-skill
 
 ### 2. Install Globally (Available Across All Projects)
 
-**macOS / Linux / Git Bash (recommended on Windows):**
+**Cross-platform (Node.js >= 18):**
 ```bash
-./sync.sh --global
+node scripts/sync.js --global
 ```
 
-**Windows PowerShell:**
+**Thin wrappers (optional):**
+```bash
+./sync.sh --global     # macOS / Linux / Git Bash
+```
 ```powershell
-.\sync.ps1 -Global
+.\sync.ps1 -Global     # Windows PowerShell
 ```
 
 **What this installs automatically:**
 - **Antigravity Skill:** `~/.gemini/config/skills/agent-team/` (with bundled `agents/`, `playbooks/`, and `references/guardrails.md`)
-- **Antigravity Global Hooks:** `~/.gemini/config/hooks/` (`pre-tool-use.js`, `git-guard.js`, `shell-parser.js`) and safe non-destructive merge of `"agent-team-git-and-secrets-guard"` into `~/.gemini/config/hooks.json` (preserving any existing user hooks)
+- **Antigravity Global Hooks:** `~/.gemini/config/hooks/` (`pre-tool-use.js`, `file-guard.js`, `git-guard.js`, `git-branch.js`, `shell-parser.js`) and safe non-destructive merge of `"agent-team-git-and-secrets-guard"` into `~/.gemini/config/hooks.json` (preserving any existing user hooks)
 - **Antigravity Global Rules:** `~/.gemini/config/rules/agent-team-core.md` (auto-generated from `AGENTS.md` with `trigger: always_on` frontmatter) and `~/.gemini/config/rules/git-safety.md` (`trigger: model_decision`)
 - **Claude Code Skill:** `~/.claude/skills/agent-team/`
 - **Claude Code Subagents:** `~/.claude/agents/{researcher,planner,builder,reviewer}.md`
+- **Claude Code Global Hooks & Settings Parity:** `~/.claude/hooks/` (`pre-tool-use.sh`, `file-guard.sh`, `stop.sh`, `file-guard.js`, `git-guard.js`, `git-branch.js`, `shell-parser.js`) and safe non-destructive merge into `~/.claude/settings.json` with quoted `"$HOME/.claude/hooks/..."` commands (preserving existing user hooks and settings)
 
-> **Note:** Start a **new conversation** after `--global` install so Antigravity loads the updated skills, hooks, and rules. On Windows, if your PowerShell execution policy is `AllSigned`, run `./sync.sh` inside **Git Bash** instead of `.\sync.ps1`.
+> **Note:** Start a **new conversation** after `--global` install so Antigravity and Claude Code load the updated skills, hooks, and rules. On Windows, if your PowerShell execution policy is `AllSigned`, run `node scripts/sync.js --global` directly or `./sync.sh --global` inside Git Bash.
 
 ### 3. Install Into a Target Project (Full Setup: Skills + Agents + Rules + Runtime Hooks)
 
-**macOS / Linux / Git Bash:**
+**Cross-platform (Node.js >= 18):**
 ```bash
-./sync.sh --project /path/to/your-project
+node scripts/sync.js --project /path/to/your-project
 ```
 
-**Windows PowerShell:**
+**Thin wrappers (optional):**
+```bash
+./sync.sh --project /path/to/your-project          # macOS / Linux / Git Bash
+```
 ```powershell
-.\sync.ps1 -ProjectPath "C:\path\to\your-project"
+.\sync.ps1 -ProjectPath "C:\path\to\your-project"  # Windows PowerShell
 ```
 
 **What this installs into your target project:**
-- `.agents/skills/agent-team/`, `.agents/rules/git-safety.md`, `.agents/hooks/` (`pre-tool-use.js` + canonical `git-guard.js` & `shell-parser.js`), `.agents/hooks.json` *(copied only if missing)*
-- `.claude/skills/agent-team/`, `.claude/agents/*.md`, `.claude/hooks/` (`pre-tool-use.sh`, `stop.sh`, + canonical `git-guard.js` & `shell-parser.js`), `.claude/settings.json` *(copied only if missing)*
+- `.agents/skills/agent-team/`, `.agents/rules/git-safety.md`, `.agents/hooks/` (`pre-tool-use.js` + canonical `file-guard.js`, `git-guard.js`, `git-branch.js`, `shell-parser.js`), and safe non-destructive merge into `.agents/hooks.json` *(creates if missing; preserves existing user hooks if present)*
+- `.claude/skills/agent-team/`, `.claude/agents/*.md`, `.claude/hooks/` (`pre-tool-use.sh`, `file-guard.sh`, `stop.sh` + canonical `file-guard.js`, `git-guard.js`, `git-branch.js`, `shell-parser.js`), and safe non-destructive merge into `.claude/settings.json` *(creates if missing; preserves existing user hooks and settings if present)*
 - `AGENTS.md` and `CLAUDE.md` *(copied only if missing — never overwrites existing project instructions)*
 
 ### 4. Sync Inside This Repo (After Editing `core/`)
@@ -160,28 +170,33 @@ cd Agent-team-skill
 Syncs `core/skills/`, `core/agents/`, `core/playbooks/`, and `core/hooks/*.js` into both `.agents/` and `.claude/`:
 
 ```bash
-./sync.sh        # macOS / Linux / Git Bash
+node scripts/sync.js   # Cross-platform canonical CLI
+./sync.sh              # macOS / Linux / Git Bash wrapper
 ```
 ```powershell
-.\sync.ps1       # Windows PowerShell
+.\sync.ps1             # Windows PowerShell wrapper
 ```
 
 ---
 
 ## Verification & Tests
 
-Run the built-in sync integrity verifier and guardrail test suite (Node.js built-in test runner — zero external dependencies):
+Run the built-in harness verifier, environment doctor, and regression test suites (Node.js built-in test runner — zero external dependencies):
 
 ```bash
-node scripts/verify.js              # Verifies core/ <-> .agents/ <-> .claude/ sync parity, JSON validity, and LF line endings
-node --test tests/git-guard.test.js # Runs unit & end-to-end hook tests for git-guard.js, shell-parser.js, and wrappers
+node scripts/verify.js              # Runs all tests/*.test.js, sync parity, LF line endings, JSON/file checks, and <=400-line guardrail
+node scripts/doctor.js              # Audits global Antigravity & Claude Code install parity, hook configs, legacy rules, and companion skills
+node scripts/doctor.js --json       # Machine-readable JSON diagnostics report
 ```
+
+- **Manual & E2E Scenarios:** See [`tests/scenarios.md`](./tests/scenarios.md) for end-to-end runtime hook and sync verification checklists.
+- **GitHub Actions CI:** [`.github/workflows/verify.yml`](./.github/workflows/verify.yml) automatically runs `node scripts/verify.js`, `node scripts/sync.js --help`, `node scripts/sync.js`, and `git diff --exit-code` on both `ubuntu-latest` and `windows-latest`.
 
 ---
 
 ## Project Structure
 
-> Edit roles, skills, hooks, guardrails, playbooks, and memory **only inside `core/`**, then run `./sync.sh` or `.\sync.ps1` to update `.agents/` and `.claude/`.
+> Edit roles, skills, hooks, guardrails, playbooks, and memory **only inside `core/`**, then run `node scripts/sync.js` (or `./sync.sh` / `.\sync.ps1`) to update `.agents/` and `.claude/`.
 
 <details>
 <summary><strong>Click to expand full directory layout</strong></summary>
@@ -191,6 +206,10 @@ Agent-team-skill/
 ├── README.md
 ├── AGENTS.md                         # Slim always-on routing + non-negotiable safety floor
 ├── CLAUDE.md                         # "@AGENTS.md" + Claude Code adapter notes
+├── .gitattributes                    # Enforces LF line endings across all OS checkouts
+├── .github/
+│   └── workflows/
+│       └── verify.yml                # GitHub Actions CI (ubuntu-latest + windows-latest)
 ├── core/                             # Single Source of Truth (edit ONLY here)
 │   ├── agents/                       # Roles with Claude YAML frontmatter tool restrictions
 │   │   ├── researcher.md             # Strictly read-only codebase & dependency verifier
@@ -198,6 +217,8 @@ Agent-team-skill/
 │   │   ├── builder.md                # Minimal, secure implementation + scope-escalation rules
 │   │   └── reviewer.md               # Read + verify only (no code edits) P0/P1 auditor
 │   ├── hooks/                        # Canonical cross-platform PreToolUse guardrail modules
+│   │   ├── file-guard.js             # Secret .env edit blocker & 400-line source-file guardrail
+│   │   ├── git-branch.js             # Pure-FS current-branch resolver (supports worktrees & -C)
 │   │   ├── git-guard.js              # Git & secrets policy evaluator (Antigravity + Claude Code)
 │   │   └── shell-parser.js           # Quote-aware shell tokenizer & wrapper/substitution unwrapper
 │   ├── skills/
@@ -215,31 +236,45 @@ Agent-team-skill/
 │   └── memory/
 │       └── MEMORY.md                 # Shared learnings & project decisions
 ├── .agents/                          # Antigravity adapter
-│   ├── hooks.json                    # PreToolUse hook config for run_command
+│   ├── hooks.json                    # PreToolUse hook config for run_command and file edit tools
 │   ├── hooks/
-│   │   ├── pre-tool-use.js           # Thin Antigravity protojson adapter
+│   │   ├── pre-tool-use.js           # Thin Antigravity protojson adapter for shell commands
+│   │   ├── file-guard.js             # Synced from core/hooks/file-guard.js
 │   │   ├── git-guard.js              # Synced from core/hooks/git-guard.js
+│   │   ├── git-branch.js             # Synced from core/hooks/git-branch.js
 │   │   └── shell-parser.js           # Synced from core/hooks/shell-parser.js
 │   ├── rules/
 │   │   └── git-safety.md             # model_decision rule for Git operations
 │   └── skills/
 │       └── agent-team/               # Synced self-contained bundle (SKILL.md, agents/, playbooks/, references/)
 ├── .claude/                          # Claude Code adapter
-│   ├── settings.json                 # Hook configuration
+│   ├── settings.json                 # Hook configuration (Bash, Write|Edit|MultiEdit, Stop)
 │   ├── hooks/
-│   │   ├── pre-tool-use.sh           # Delegates to git-guard.js (with Python/jq fallback)
+│   │   ├── pre-tool-use.sh           # Delegates Bash checks to git-guard.js (with Python/jq fallback)
+│   │   ├── file-guard.sh             # Delegates Write|Edit|MultiEdit checks to file-guard.js
+│   │   ├── file-guard.js             # Synced from core/hooks/file-guard.js
 │   │   ├── git-guard.js              # Synced from core/hooks/git-guard.js
+│   │   ├── git-branch.js             # Synced from core/hooks/git-branch.js
 │   │   ├── shell-parser.js           # Synced from core/hooks/shell-parser.js
 │   │   └── stop.sh                   # Lightweight session wrap-up reminder
 │   ├── agents/                       # Synced non-destructively from core/agents/
 │   └── skills/
 │       └── agent-team/               # Synced self-contained bundle (SKILL.md, agents/, playbooks/, references/)
 ├── scripts/
-│   └── verify.js                     # Automated sync parity, JSON, and hook integrity verifier
+│   ├── sync.js                       # Canonical cross-platform sync & installer CLI
+│   ├── lib/
+│   │   └── json-merge.js             # Non-destructive hooks.json & settings.json merge helpers
+│   ├── doctor.js                     # Environment & global-install diagnostics CLI (--json supported)
+│   └── verify.js                     # Automated test, sync parity, LF, JSON, and line-limit verifier
 ├── tests/
-│   └── git-guard.test.js             # Node.js test suite for git-guard, shell-parser & hook adapters
-├── sync.sh                           # Sync & installer script (macOS / Linux / Git Bash)
-└── sync.ps1                          # Sync & installer script (Windows PowerShell)
+│   ├── git-guard.test.js             # Unit & E2E tests for git-guard, shell-parser & hook adapters
+│   ├── git-branch.test.js            # Unit tests for pure-FS Git branch resolution
+│   ├── file-guard.test.js            # Unit & CLI tests for .env edit protection & 400-line guardrail
+│   ├── sync.test.js                  # Integration tests for repo, project & global sync + JSON merging
+│   ├── doctor.test.js                # Unit & CLI tests for doctor.js diagnostics
+│   └── scenarios.md                  # Manual & end-to-end verification scenario checklist
+├── sync.sh                           # Thin bash wrapper -> scripts/sync.js (macOS / Linux / Git Bash)
+└── sync.ps1                          # Thin PowerShell wrapper -> scripts/sync.js (Windows PowerShell)
 ```
 
 </details>
