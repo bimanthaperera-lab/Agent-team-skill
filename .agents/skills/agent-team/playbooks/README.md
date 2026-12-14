@@ -4,8 +4,10 @@ Short checklists the `agent-team` orchestrator reads when a task matches (`.agen
 
 | Checklist | File | Use when |
 | :--- | :--- | :--- |
+| Feature Release | [`feature-release.md`](./feature-release.md) | Completing a feature, opening a PR, or enabling a feature flag |
 | Bug Triage & Hotfix | [`bug-hotfix.md`](./bug-hotfix.md) | Fixing a production/runtime bug |
-| Pre-Release / Deploy | [`pre-release.md`](./pre-release.md) | Before merge, tag, or deploy |
+| Pre-Release / Deploy | [`pre-release.md`](./pre-release.md) | Routine merge, staging, or minor deploy gate |
+| Major Release / Go-Live | [`major-release.md`](./major-release.md) | Full production launch audit using parallel read-only agents |
 | DB / API Migration | [`schema-migration.md`](./schema-migration.md) | Schema or breaking API changes |
 
 Add project-specific checklists in `.agents/playbooks/`.

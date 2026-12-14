@@ -21,12 +21,13 @@ Classify the request before spawning subagents:
   - Run an independent **Reviewer** (`agents/reviewer.md`) only if the change touches critical business logic or carries regression risk; otherwise verify outputs directly and deliver.
 - **Tier 2 — Full Agent Team** (3+ files, new feature, refactor, DB schema/migrations, auth/security/permission changes, user-provided plan, or explicit code audit):
   - Run the full **Phase A → B → C → D** workflow below.
+  - For audit-only requests, skip Phases A–B and jump straight to Phase C (Reviewer).
 
 ---
 
 ## Step 1: Load Shared Rules, Memory, Playbooks & Dynamic Skill Routing
 
-1. Read `references/guardrails.md` for universal Engineering Discipline, Minimal Code Changes, Secrets & Security Approval Gate, and Git Safety rules.
+1. Read `references/guardrails.md` for universal Engineering Discipline, Minimal Code Changes, Security & Secrets, and Git Safety rules.
 2. **Project-Agnostic Memory Lookup:** Check the workspace for a team memory file in this order (stop at the first found; skip silently if none exists):
    - `.agents/MEMORY.md`
    - `core/memory/MEMORY.md`
@@ -34,7 +35,7 @@ Classify the request before spawning subagents:
 3. **Playbooks Lookup:** Check for a matching operational playbook in this order (stop at the first match; skip silently if none applies):
    - `.agents/playbooks/` (project-specific overrides)
    - `core/playbooks/` (workspace source)
-   - `playbooks/` (bundled inside this skill directory, synced from `core/playbooks/`: `bug-hotfix.md`, `pre-release.md`, `schema-migration.md`)
+   - `playbooks/` (bundled inside this skill directory, synced from `core/playbooks/`: `feature-release.md`, `bug-hotfix.md`, `pre-release.md`, `major-release.md`, `schema-migration.md`)
    When a task matches a playbook, read and follow its checklist alongside the phases below.
 4. **Automatic Skill Discovery & Routing:**
    - Inspect skills currently installed in the environment and match them dynamically to the active stage/subtask based on each skill's description and trigger.
@@ -99,6 +100,7 @@ Execute the confirmed Mission Plan **one phase at a time**:
 
 After implementation phases finish (or after a high-risk phase):
 1. Spawn a **fresh Reviewer subagent** (`agents/reviewer.md`) in a clean context that did **not** write the code.
+   - **Parallel Read-Only Audit Mode:** For broad audits or `major-release.md` go-live checks, spawn multiple fresh read-only Reviewer/Researcher subagents concurrently across non-overlapping audit domains (no code edits), then merge their findings into one verdict report.
 2. **Independence & No-Edit Rule:** A Builder must **never** approve its own fixes, and the Reviewer must **never** edit code files directly.
 3. The Reviewer follows `agents/reviewer.md` (real full-project checks, P0/P1 audit, exact PASS verdict).
 4. **Audit-and-Fix Loop (Hard Cap = 2 Passes):**

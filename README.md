@@ -186,8 +186,10 @@ Agent-team-skill/
 │   │           └── guardrails.md     # Canonical Engineering, Minimal Diff, Secrets & Git Safety rules
 │   ├── playbooks/                    # Repeatable multi-step operational runbooks (auto-checked & bundled)
 │   │   ├── README.md                 # Playbook index
+│   │   ├── feature-release.md        # Feature completion, PR & feature-flag checklist
 │   │   ├── bug-hotfix.md             # Fast root-cause isolation -> minimal patch + regression test -> verify
-│   │   ├── pre-release.md            # Pre-merge/deploy checks, security/secrets, migrations & safe Git
+│   │   ├── pre-release.md            # Routine merge/staging/deploy gate
+│   │   ├── major-release.md          # Production go-live audit with parallel read-only agent lanes
 │   │   └── schema-migration.md       # DB/API breaking changes, approval gates, rollback & expand/contract
 │   └── memory/
 │       └── MEMORY.md                 # Shared learnings & project decisions
@@ -222,8 +224,10 @@ Agent-team-skill/
 
 | Playbook | File | Purpose |
 | :--- | :--- | :--- |
+| **Feature Release** | [`core/playbooks/feature-release.md`](./core/playbooks/feature-release.md) | Feature completion gate: requirements, edge/error states, feature tests, UI flows, feature flags, and Reviewer pass. |
 | **Bug Triage & Hotfix** | [`core/playbooks/bug-hotfix.md`](./core/playbooks/bug-hotfix.md) | Fast flow for production/runtime bugs: Researcher root-cause isolation → minimal patch + regression test → Reviewer verification. |
-| **Pre-Release / Deploy** | [`core/playbooks/pre-release.md`](./core/playbooks/pre-release.md) | Pre-merge/pre-deploy gate: build/typecheck/lint/tests, secrets & security audit, DB migration check, and safe Git/PR checklist. |
+| **Pre-Release / Deploy** | [`core/playbooks/pre-release.md`](./core/playbooks/pre-release.md) | Routine merge/staging/deploy gate: build/typecheck/lint/tests, secrets & security audit, DB migration check, and safe Git/PR checklist. |
+| **Major Release / Go-Live** | [`core/playbooks/major-release.md`](./core/playbooks/major-release.md) | Full production go-live audit split into 4 parallel read-only agent lanes (Infra/Security, Auth/DB, Frontend/SEO/Build, Conditional Modules). |
 | **DB / API Migration** | [`core/playbooks/schema-migration.md`](./core/playbooks/schema-migration.md) | Breaking-change audit, mandatory approval gates, rollback plan, and backward-compatible expand → migrate → contract phases. |
 
 ---
