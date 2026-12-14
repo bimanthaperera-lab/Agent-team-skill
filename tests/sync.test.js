@@ -307,6 +307,19 @@ describe("sync — runSync integration (repo, project, global)", () => {
     });
   });
 
+  it("repo mode preserves non-executable file mode on synced core hook JS files (no POSIX CI drift)", () => {
+    withTempDir("sync-repo-mode-", (tmpDir) => {
+      const targetHook = path.join(tmpDir, ".agents", "hooks", "git-guard.js");
+      writeFile(targetHook, "// placeholder\n");
+      if (process.platform !== "win32") fs.chmodSync(targetHook, 0o644);
+      runSync({ mode: "repo", targetDir: tmpDir, repoRoot: REPO_ROOT, logger: SILENT_LOGGER });
+      assertLfOnly(targetHook);
+      if (process.platform !== "win32") {
+        assert.equal(fs.statSync(targetHook).mode & 0o111, 0);
+      }
+    });
+  });
+
   it("CLI --help exits 0 and invalid flags exit non-zero", () => {
     const help = spawnSync(process.execPath, [SYNC_SCRIPT, "--help"], { encoding: "utf8" });
     assert.equal(help.status, 0);

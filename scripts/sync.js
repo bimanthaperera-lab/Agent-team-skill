@@ -148,13 +148,13 @@ function syncClaudeAgents(paths, agentsDest, record) {
   }
 }
 
-function syncCoreHooks(paths, hooksDest, record) {
+function syncCoreHooks(paths, hooksDest, record, { executable = true } = {}) {
   if (!fs.existsSync(paths.coreHooks)) return;
   fs.mkdirSync(hooksDest, { recursive: true });
   for (const entry of fs.readdirSync(paths.coreHooks, { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith(".js")) continue;
     const destFile = path.join(hooksDest, entry.name);
-    copyFileLf(path.join(paths.coreHooks, entry.name), destFile, { executable: true });
+    copyFileLf(path.join(paths.coreHooks, entry.name), destFile, { executable });
     record(destFile, `Synced core hook -> ${destFile}`);
   }
 }
@@ -291,8 +291,8 @@ function runSync({
     syncSkillBundle(paths, path.join(dest, ".agents", "skills"), record);
     syncSkillBundle(paths, path.join(dest, ".claude", "skills"), record);
     syncClaudeAgents(paths, path.join(dest, ".claude", "agents"), record);
-    syncCoreHooks(paths, path.join(dest, ".agents", "hooks"), record);
-    syncCoreHooks(paths, path.join(dest, ".claude", "hooks"), record);
+    syncCoreHooks(paths, path.join(dest, ".agents", "hooks"), record, { executable: false });
+    syncCoreHooks(paths, path.join(dest, ".claude", "hooks"), record, { executable: false });
   } else {
     throw new Error(`Unknown sync mode: ${mode}`);
   }
