@@ -13,6 +13,20 @@ All roles (`researcher`, `planner`, `builder`, `reviewer`) and the Team Lead mus
 - Reuse existing components and utilities; avoid unnecessary dependencies.
 - Explain any unavoidable breaking change before applying it.
 
+## 2.5 Code Structure & Separation of Concerns
+- **File Line Limit (350–400 Lines Max):**
+  - Keep every new or refactored source file under **350–400 lines** (excluding lockfiles, generated files, DB migrations, and static test fixtures).
+  - Once a module grows past **~350 lines** or begins handling multiple responsibilities, split it into cohesive sub-modules before adding more code.
+  - **Legacy >400-Line Files:** When applying a small bug fix or scoped change to an existing oversized file, do **not** refactor unrelated working code—extract only your newly added logic/UI into a separate file so the monolith does not grow further.
+- **Layer-by-Layer Separation (No Mixed God Files):**
+  - **UI / Presentation Components:** Handle layout, rendering, and local UI interaction only—never place direct database queries, raw HTTP client setup, or heavy business rules inside UI components.
+  - **Client Hooks / State Modules:** Isolate non-trivial client state, side effects, and data-fetching logic into dedicated hooks, stores, or composables separate from JSX/view markup.
+  - **Business / Domain Services:** Keep core business calculations, workflows, and domain rules in framework-agnostic service modules decoupled from UI components and HTTP `req`/`res` objects.
+  - **API Routes / Controllers:** Restrict route handlers to request parsing, strict input validation, auth/ownership enforcement, calling services, and formatting safe responses.
+  - **Data Access / Repositories:** Keep SQL/ORM queries and external storage/API adapters isolated from UI and route boilerplate.
+  - **Shared Types, Schemas & Constants:** Place shared interfaces/DTOs, validation schemas, and configuration constants in dedicated modules so dependencies flow cleanly without circular imports.
+- **Cohesion Balance:** Split along real responsibility boundaries rather than creating excessive 5–10 line micro-files that hurt readability.
+
 ## 3. Security & Secrets
 - **Secrets:** Never hardcode API keys, passwords, or secrets. Use environment variables, never commit `.env` files (only `.env.example` templates), and never expose server-only secrets to client bundles.
 - **Input validation:** Validate and sanitize all untrusted inputs (payloads, params, file uploads) at server boundaries using strict schemas.
