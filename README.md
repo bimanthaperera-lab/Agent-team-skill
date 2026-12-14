@@ -75,10 +75,15 @@ flowchart TD
 
 Instead of letting subagents guess across all installed skills, the Team Lead assigns skills deterministically by **Role × Trigger** (defined in [`core/skills/agent-team/SKILL.md`](./core/skills/agent-team/SKILL.md)). If an assigned external skill is missing, the Team Lead asks whether to install it or use a fallback.
 
-Recommended companion skills from [`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills) (non-overlapping with core skills):
-```bash
-npx skills add addyosmani/agent-skills --skill security-and-hardening api-and-interface-design accessibility-engineering performance-optimization code-simplification
-```
+Recommended companion skills (two non-overlapping sources):
+- **Engineering quality & security** from [`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills):
+  ```bash
+  npx skills add addyosmani/agent-skills --skill security-and-hardening api-and-interface-design accessibility-engineering performance-optimization code-simplification
+  ```
+- **Workflow & verification discipline** from [`obra/superpowers`](https://github.com/obra/superpowers):
+  ```bash
+  npx skills add obra/superpowers --skill brainstorming writing-plans test-driven-development systematic-debugging requesting-code-review verification-before-completion
+  ```
 
 *(Deep security audit principles—trust-boundary coverage mapping, disprove-first candidate validation, and domain blind-spot checks for Web/Auth, Client-Side, Supply-Chain, Cloud, and AI/LLM—are built cleanly into `major-release.md` and `reviewer.md` without requiring a separate heavy audit harness.)*
 
@@ -86,16 +91,18 @@ npx skills add addyosmani/agent-skills --skill security-and-hardening api-and-in
 
 ## Runtime Safety Guardrails
 
-Both platforms enforce identical runtime safety checks before shell commands execute:
+Both platforms share a single canonical rule engine in `core/hooks/git-guard.js` + `core/hooks/shell-parser.js` (synced automatically to `.agents/hooks/` and `.claude/hooks/` by `./sync.sh` and `.\sync.ps1`) that evaluates shell commands before execution — including commands nested inside shell wrappers (`bash -c`, `cmd /c`, PowerShell `&`, and `$(...)` / backtick substitutions):
 
-- **Antigravity:** `.agents/hooks.json` → `.agents/hooks/pre-tool-use.js` (cross-platform Node.js, strict protojson stdout contract)
-- **Claude Code:** `.claude/settings.json` → `.claude/hooks/pre-tool-use.sh` (Node.js primary + verified Python/`jq` fallback) + `stop.sh`
+- **Antigravity:** `.agents/hooks.json` → `.agents/hooks/pre-tool-use.js` → `git-guard.js` (cross-platform Node.js, strict protojson stdout contract)
+- **Claude Code:** `.claude/settings.json` → `.claude/hooks/pre-tool-use.sh` → `git-guard.js` (Node.js primary + verified Python/`jq` fallback) + `stop.sh`
 
-| Category | Blocked Automatically | Allowed Safely |
+| Category | Blocked / Gated Automatically | Allowed Safely |
 | :--- | :--- | :--- |
-| **Destructive Git** | `git reset --hard`, `git clean -f`/`-fd`, `git checkout -- .`/`./`, `git restore .`/`./`, `git push --force`/`-f`/`-uf`, `git branch -D`, `git rebase`, `git stash drop`/`clear` | `git status`, `git diff`, `git branch -d`, `git push -u origin <branch>`, `git checkout <file>` |
-| **History / Hook Bypass** | `git commit --amend`, `git commit --no-verify`/`-n`/`-nm` | Normal commits (including quoted messages mentioning flags or `;` / `\|`) |
-| **Staging & Secrets** | `git add .`, `git add ./`, `git add -A`, `git add --all`, `git add .env`, `.env.local`, `.env*`, `path/.env.production` | Explicit file staging, `.env.example`, `.env.sample`, `.env.template`, `.gitignore` |
+| **Destructive Git** | `git reset --hard`, `git clean -f`/`-fd`, `git checkout -f`/`--force`, `git checkout -- .`/`"."`/`./`, `git restore .`/`"."`/`./`, `git push --force`/`-f`/`-uf`, force-push refspecs (`+branch`), `git branch -D`/`-df`/`--delete --force`, `git rebase`, `git stash drop`/`clear` | `git status`, `git diff`, `git branch -d`, `git push -u origin <branch>`, `git checkout <file>` |
+| **Protected Branches** | Direct push to `main`/`master` (`force_ask` confirmation in Antigravity / blocked in Claude Code); deleting `main`/`master` (`:main`, `--delete main`) | Pushing to feature/topic branches (`git push -u origin feat/...`) |
+| **History / Hook Bypass** | `git commit --amend`, `git commit --no-verify`/`-n`/`-nm`, `git push --no-verify` | Normal commits and pushes (including quoted messages mentioning flags or `;` / `\|`) |
+| **Staging & Secrets** | `git add .`/`"."`/`./`, `git add -A`, `git add --all`, `git add .env`, `.env.local`, `.env*`, `path/.env.production` | Explicit file staging, `.env.example`, `.env.sample`, `.env.template`, `.gitignore` |
+| **Shell Wrappers** | Destructive/unsafe Git commands wrapped in `bash -c`, `sh -c`, `cmd /c`, PowerShell `&` / `pwsh -c`, or `$(...)` command substitutions | Safe wrapped commands (e.g., `bash -c "git status"`) |
 
 ---
 
@@ -122,12 +129,14 @@ cd Agent-team-skill
 .\sync.ps1 -Global
 ```
 
-**What this installs:**
-- **Antigravity Skill:** `~/.gemini/config/skills/agent-team/` (with bundled `agents/` and `references/guardrails.md`)
+**What this installs automatically:**
+- **Antigravity Skill:** `~/.gemini/config/skills/agent-team/` (with bundled `agents/`, `playbooks/`, and `references/guardrails.md`)
+- **Antigravity Global Hooks:** `~/.gemini/config/hooks/` (`pre-tool-use.js`, `git-guard.js`, `shell-parser.js`) and safe non-destructive merge of `"agent-team-git-and-secrets-guard"` into `~/.gemini/config/hooks.json` (preserving any existing user hooks)
+- **Antigravity Global Rules:** `~/.gemini/config/rules/agent-team-core.md` (auto-generated from `AGENTS.md` with `trigger: always_on` frontmatter) and `~/.gemini/config/rules/git-safety.md` (`trigger: model_decision`)
 - **Claude Code Skill:** `~/.claude/skills/agent-team/`
 - **Claude Code Subagents:** `~/.claude/agents/{researcher,planner,builder,reviewer}.md`
 
-> **Windows Note:** If your system PowerShell execution policy is `AllSigned`, run `./sync.sh` inside **Git Bash** instead of `.\sync.ps1`.
+> **Note:** Start a **new conversation** after `--global` install so Antigravity loads the updated skills, hooks, and rules. On Windows, if your PowerShell execution policy is `AllSigned`, run `./sync.sh` inside **Git Bash** instead of `.\sync.ps1`.
 
 ### 3. Install Into a Target Project (Full Setup: Skills + Agents + Rules + Runtime Hooks)
 
@@ -142,11 +151,13 @@ cd Agent-team-skill
 ```
 
 **What this installs into your target project:**
-- `.agents/skills/agent-team/`, `.agents/rules/git-safety.md`, `.agents/hooks/pre-tool-use.js`, `.agents/hooks.json` *(copied only if missing)*
-- `.claude/skills/agent-team/`, `.claude/agents/*.md`, `.claude/hooks/*`, `.claude/settings.json` *(copied only if missing)*
+- `.agents/skills/agent-team/`, `.agents/rules/git-safety.md`, `.agents/hooks/` (`pre-tool-use.js` + canonical `git-guard.js` & `shell-parser.js`), `.agents/hooks.json` *(copied only if missing)*
+- `.claude/skills/agent-team/`, `.claude/agents/*.md`, `.claude/hooks/` (`pre-tool-use.sh`, `stop.sh`, + canonical `git-guard.js` & `shell-parser.js`), `.claude/settings.json` *(copied only if missing)*
 - `AGENTS.md` and `CLAUDE.md` *(copied only if missing — never overwrites existing project instructions)*
 
 ### 4. Sync Inside This Repo (After Editing `core/`)
+
+Syncs `core/skills/`, `core/agents/`, `core/playbooks/`, and `core/hooks/*.js` into both `.agents/` and `.claude/`:
 
 ```bash
 ./sync.sh        # macOS / Linux / Git Bash
@@ -157,26 +168,20 @@ cd Agent-team-skill
 
 ---
 
-## Optional: Global Auto-Trigger Rules for Antigravity
+## Verification & Tests
 
-If you installed globally and want `agent-team` to auto-trigger even in projects without a local `AGENTS.md`:
+Run the built-in sync integrity verifier and guardrail test suite (Node.js built-in test runner — zero external dependencies):
 
-1. Place a global rule in `~/.gemini/config/rules/agent-team-core.md` with YAML frontmatter:
-   ```yaml
-   ---
-   trigger: always_on
-   description: "Shared core rules: auto-route non-trivial tasks to the agent-team skill and enforce the non-negotiable engineering, secrets, and Git safety floor."
-   ---
-   ```
-   followed by the contents of [`AGENTS.md`](./AGENTS.md).
-2. Copy [`.agents/rules/git-safety.md`](./.agents/rules/git-safety.md) to `~/.gemini/config/rules/git-safety.md` (`trigger: model_decision` — zero token cost on non-Git turns).
-3. Start a **new conversation** so Antigravity loads the updated skills and rules.
+```bash
+node scripts/verify.js              # Verifies core/ <-> .agents/ <-> .claude/ sync parity, JSON validity, and LF line endings
+node --test tests/git-guard.test.js # Runs unit & end-to-end hook tests for git-guard.js, shell-parser.js, and wrappers
+```
 
 ---
 
 ## Project Structure
 
-> Edit roles, skills, guardrails, playbooks, and memory **only inside `core/`**, then run `./sync.sh` or `.\sync.ps1` to update `.agents/` and `.claude/`.
+> Edit roles, skills, hooks, guardrails, playbooks, and memory **only inside `core/`**, then run `./sync.sh` or `.\sync.ps1` to update `.agents/` and `.claude/`.
 
 <details>
 <summary><strong>Click to expand full directory layout</strong></summary>
@@ -192,6 +197,9 @@ Agent-team-skill/
 │   │   ├── planner.md                # Strictly read-only plan refiner, contract locker & phase designer
 │   │   ├── builder.md                # Minimal, secure implementation + scope-escalation rules
 │   │   └── reviewer.md               # Read + verify only (no code edits) P0/P1 auditor
+│   ├── hooks/                        # Canonical cross-platform PreToolUse guardrail modules
+│   │   ├── git-guard.js              # Git & secrets policy evaluator (Antigravity + Claude Code)
+│   │   └── shell-parser.js           # Quote-aware shell tokenizer & wrapper/substitution unwrapper
 │   ├── skills/
 │   │   └── agent-team/
 │   │       ├── SKILL.md              # Main orchestrator skill (3-tier sizing, contracts, routing)
@@ -209,7 +217,9 @@ Agent-team-skill/
 ├── .agents/                          # Antigravity adapter
 │   ├── hooks.json                    # PreToolUse hook config for run_command
 │   ├── hooks/
-│   │   └── pre-tool-use.js           # Cross-platform Node.js guardrail (protojson contract)
+│   │   ├── pre-tool-use.js           # Thin Antigravity protojson adapter
+│   │   ├── git-guard.js              # Synced from core/hooks/git-guard.js
+│   │   └── shell-parser.js           # Synced from core/hooks/shell-parser.js
 │   ├── rules/
 │   │   └── git-safety.md             # model_decision rule for Git operations
 │   └── skills/
@@ -217,11 +227,17 @@ Agent-team-skill/
 ├── .claude/                          # Claude Code adapter
 │   ├── settings.json                 # Hook configuration
 │   ├── hooks/
-│   │   ├── pre-tool-use.sh           # Cross-platform guardrail blocking destructive Git / .env staging
+│   │   ├── pre-tool-use.sh           # Delegates to git-guard.js (with Python/jq fallback)
+│   │   ├── git-guard.js              # Synced from core/hooks/git-guard.js
+│   │   ├── shell-parser.js           # Synced from core/hooks/shell-parser.js
 │   │   └── stop.sh                   # Lightweight session wrap-up reminder
 │   ├── agents/                       # Synced non-destructively from core/agents/
 │   └── skills/
 │       └── agent-team/               # Synced self-contained bundle (SKILL.md, agents/, playbooks/, references/)
+├── scripts/
+│   └── verify.js                     # Automated sync parity, JSON, and hook integrity verifier
+├── tests/
+│   └── git-guard.test.js             # Node.js test suite for git-guard, shell-parser & hook adapters
 ├── sync.sh                           # Sync & installer script (macOS / Linux / Git Bash)
 └── sync.ps1                          # Sync & installer script (Windows PowerShell)
 ```

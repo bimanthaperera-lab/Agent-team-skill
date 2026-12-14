@@ -4,7 +4,7 @@ All roles (`researcher`, `planner`, `builder`, `reviewer`) and the Team Lead mus
 
 ## 1. Engineering Discipline
 - Read existing files and verify imports, types, and installed packages before writing code. Never invent APIs, library methods, or environment variables.
-- For changes affecting **3+ files, database schemas, or auth/security flows**, present a brief step-by-step plan and wait for explicit user confirmation before editing.
+- For changes affecting **3+ source/config files**, database schemas, or auth/security/permission flows (aligned with `SKILL.md` Tier 2), present a brief step-by-step plan and wait for explicit user confirmation before editing.
 - Never claim a test, build, typecheck, or lint check passed unless you actually executed it and observed the real output.
 
 ## 2. Minimal Code Changes
@@ -25,7 +25,7 @@ All roles (`researcher`, `planner`, `builder`, `reviewer`) and the Team Lead mus
   - **API Routes / Controllers:** Restrict route handlers to request parsing, strict input validation, auth/ownership enforcement, calling services, and formatting safe responses.
   - **Data Access / Repositories:** Keep SQL/ORM queries and external storage/API adapters isolated from UI and route boilerplate.
   - **Shared Types, Schemas & Constants:** Place shared interfaces/DTOs, validation schemas, and configuration constants in dedicated modules so dependencies flow cleanly without circular imports.
-- **Cohesion Balance:** Split along real responsibility boundaries rather than creating excessive 5–10 line micro-files that hurt readability.
+- **Cohesion Balance:** Split along real responsibility boundaries rather than creating excessive 5–10 line micro-files that hurt readability. Co-locate feature-scoped modules when the existing project uses feature folders, while keeping UI rendering, domain logic, route validation, and DB access in separate cohesive files—never mix them into one God file.
 
 ## 3. Security & Secrets
 - **Secrets:** Never hardcode API keys, passwords, or secrets. Use environment variables, never commit `.env` files (only `.env.example` templates), and never expose server-only secrets to client bundles.
@@ -37,7 +37,7 @@ All roles (`researcher`, `planner`, `builder`, `reviewer`) and the Team Lead mus
 
 ## 4. Git Safety (Whenever Running Git Commands or Preparing Commits)
 - **Check state first:** Run `git status` and `git diff` before making changes or committing. Never overwrite, discard, or stash-drop uncommitted user work.
-- **No destructive actions without explicit approval:** Never run `git reset --hard`, `git clean -fd`/`-f`, `git checkout -- .`, `git restore .`, `git push --force`/`-f`, `git branch -D`, `git stash drop`/`clear`, or history rewrites (`git commit --amend` / `git rebase`) without explicit user approval.
+- **No destructive actions without explicit approval:** Never run `git reset --hard`, `git clean -fd`/`-f`, `git checkout -- .`, `git checkout -f`/`--force`, `git restore .`, `git push --force`/`-f`, force-push refspecs (`+branch`), `git push --no-verify`, `git branch -D`/`-df`/`--delete --force`, `git stash drop`/`clear`, or history rewrites (`git commit --amend` / `git rebase`) without explicit user approval.
 - **Intentional staging:** Stage only task-related files explicitly—avoid blind `git add .` / `git add -A` so unrelated edits, temp files, or secrets never get committed.
 - **Clean commits:** Review `git diff --staged` before committing, write focused commits with clear messages, and never bypass Git hooks (`--no-verify` / `-n`).
 - **Protect main branches:** Do not commit or push directly to `main`/`master` unless explicitly asked.

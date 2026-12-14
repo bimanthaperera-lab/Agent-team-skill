@@ -6,7 +6,7 @@ Run `pre-release.md` first and follow `references/guardrails.md` (sections 1–4
 1. **Step 0 — Trust-Boundary & Module Coverage Map (Team Lead):** Inspect the codebase first to:
    - List all public/protected entry points (routes, APIs, webhooks, upload handlers, AI endpoints) so zero surfaces are skipped.
    - Detect which optional modules exist; mark absent modules `N/A` and skip them.
-2. **Spawn Parallel Read-Only Lanes (No Code Edits):** Run fresh `Reviewer` / `Researcher` subagents concurrently using their exact assigned skills (each returns `PASS` / `FAIL (P0/P1)` / `N/A` + `path:line` or CLI evidence, `≤ 250 words`):
+2. **Spawn Parallel Read-Only Lanes (No Code Edits):** Run fresh `Reviewer` / `Researcher` subagents concurrently using their exact assigned skills (each lane summarizes PASS/N/A items in compact 1-line groups and provides full `path:line` or CLI evidence for every FAIL P0/P1 finding; never drop evidence to meet a word cap):
    - **Lane 1 — Infra, Env, Cloud & Supply Chain:** `Assigned Skills: security-and-hardening, verification-before-completion`
    - **Lane 2 — Auth, Web Protocols & Database Integrity:** `Assigned Skills: security-and-hardening, verification-before-completion`
    - **Lane 3 — Frontend, Client-Side, UX, SEO & Build:** `Assigned Skills: webapp-testing, accessibility-engineering, performance-optimization, verification-before-completion`

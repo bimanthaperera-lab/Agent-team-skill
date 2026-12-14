@@ -15,13 +15,13 @@ Classify the request before spawning subagents:
 
 - **Tier 0 — Trivial** (simple Q&A, typo fix, copy edit, or 1–2 line config tweak):
   - Handle directly. Do **not** spawn subagents or load any skills. Follow `references/guardrails.md`.
-- **Tier 1 — Lightweight / Fast-Track** (1–2 files, straightforward bug fix or small isolated change, **no** DB schema, **no** auth/security/permission changes, **no** user-provided multi-phase plan):
+- **Tier 1 — Lightweight / Fast-Track** (1–2 source/config files — co-located unit test files and pure type-only helper files do not force Tier 2 escalation — straightforward bug fix or small isolated change, **no** DB schema, **no** auth/security/permission or breaking changes, **no** user-provided multi-phase plan):
   - Team Lead performs quick read-only inspection (or spawns **Researcher** only if root cause is unclear).
   - Spawn a single **Builder** (`agents/builder.md`) with explicitly assigned skill(s) to implement and run real verification commands.
   - Run an independent **Reviewer** (`agents/reviewer.md`) only if the change touches critical business logic or carries regression risk; otherwise verify outputs directly and deliver.
-- **Tier 2 — Full Agent Team** (3+ files, new feature, refactor, DB schema/migrations, auth/security/permission changes, user-provided plan, or explicit code audit):
+- **Tier 2 — Full Agent Team** (3+ source/config files, new feature, refactor, DB schema/migrations, auth/security/permission changes, breaking changes, user-provided plan, or explicit code/architecture audit):
   - Run the full **Phase A → B → C → D** workflow below.
-  - For audit-only requests, skip Phases A–B and jump straight to Phase C (Reviewer).
+  - For audit-only requests, skip Phases A–B and jump straight to Phase C (Reviewer). Supports both implementation/diff audits and non-diff architecture/config/harness audits (where Reviewer inspects real files, configs, and specs directly without requiring a git diff).
 
 ---
 
@@ -40,14 +40,17 @@ Classify the request before spawning subagents:
 4. **Explicit Skill Assignment Matrix (No Free Auto-Routing):**
    - Do **NOT** let subagents freely shop across all installed skills—this prevents wrong-skill collisions and context bloat.
    - Assign skills deterministically using the table below, and pass `Assigned Skills: <exact names | None>` in every subagent prompt.
-   - **Missing Assigned Skill Gate (Ask User — No Silent Fallback):** If an assigned external skill (e.g., from `addyosmani/agent-skills`) is not installed in the current environment, **stop and ask the user** whether to **install it now** (`npx skills add addyosmani/agent-skills --skill <name>`) or **proceed with a fallback**. If the user selects Install, install it, load it, and proceed; if Fallback, proceed using the role's built-in discipline.
+   - **Skill Precedence Rule (Mandatory):** `agent-team` role boundaries, tool restrictions, and `references/guardrails.md` ALWAYS override any conflicting instruction inside an assigned external skill (e.g., read-only Researcher/Planner must NEVER write spec/plan files, run `git commit`, prompt the user directly, or invoke non-existent `superpowers:*` sub-skills; Builders must NEVER edit unowned files even if a TDD skill says "fix other failing tests").
+   - **Missing Assigned Skill Gate (Ask User — No Silent Fallback):** If an assigned external skill is not installed in the current environment, **stop and ask the user** whether to **install it now** (using the matching source below) or **proceed with a fallback**. If the user selects Install, install it, load it, and proceed; if Fallback, proceed using the role's built-in discipline.
+     - `addyosmani/agent-skills` (`npx skills add addyosmani/agent-skills --skill <name>`): `security-and-hardening`, `api-and-interface-design`, `accessibility-engineering`, `performance-optimization`, `code-simplification`
+     - `obra/superpowers` or user's superpowers bundle (`npx skills add obra/superpowers --skill <name>`): `brainstorming`, `writing-plans`, `test-driven-development`, `systematic-debugging`, `requesting-code-review`, `verification-before-completion`
    - **Plugin / Specialized Skills (`figma-*`, etc.):** Assign ONLY when the user explicitly requests that tool/workflow—never auto-assign.
    - State each activated skill briefly in one line.
 
 | Role / Stage | Trigger Condition | Assigned Skill(s) | Blocked (Never Load) |
 | :--- | :--- | :--- | :--- |
 | **Team Lead (Tier 0)** | Trivial Q&A, typo, 1–2 line fix | **None** | All skills |
-| **Researcher** | Bug / runtime crash / regression | `systematic-debugging` *(root-cause phase only)* | `brainstorming`, `writing-plans`, `test-driven-development`, `frontend-design` |
+| **Researcher** | Bug / runtime crash / regression | `systematic-debugging` *(static Phase 1–2 root-cause tracing only; hand shell reproduction/instrumentation commands back to Team Lead/Builder)* | `brainstorming`, `writing-plans`, `test-driven-development`, `frontend-design` |
 | **Researcher** | Architecture scan / recon / coverage map | **None** *(role instructions only)* | All build/plan/review skills |
 | **Planner** | New feature / unclear scope | `brainstorming` → `writing-plans` *(+ `api-and-interface-design` if API/DTO heavy)* | `test-driven-development`, `webapp-testing`, `systematic-debugging` |
 | **Planner** | User provided a detailed plan | **None** *(`brainstorming` ONLY if user asks to refine)* | — |
@@ -55,12 +58,12 @@ Classify the request before spawning subagents:
 | **Builder (Frontend / UI)** | Creating or styling new UI components | `frontend-design` | `writing-plans`, `systematic-debugging` *(unless bugfix)* |
 | **Builder (Refactor / Cleanup)** | Simplifying working complex code | `code-simplification` | `brainstorming`, `writing-plans` |
 | **Builder (Tiny edit)** | 1–2 line isolated tweak | **None** | All heavy skills |
-| **Reviewer (Phase C)** | Standard code audit & final gate | `requesting-code-review` + `verification-before-completion` *(+ `security-and-hardening` on auth/API/payment diffs)* | `brainstorming`, `writing-plans`, `test-driven-development` |
-| **Reviewer (UI / Go-Live Lane 3)** | Live UI, accessibility, SEO, or perf audit | `webapp-testing` + `accessibility-engineering` + `performance-optimization` + `verification-before-completion` | `brainstorming`, `writing-plans` |
+| **Reviewer (Phase C)** | Standard code audit & final gate | `verification-before-completion` *(+ `security-and-hardening` on auth/API/payment diffs)* | `brainstorming`, `writing-plans`, `test-driven-development`, `requesting-code-review` *(Team Lead handles review dispatch)* |
+| **Reviewer (UI / Go-Live Lane 3)** | Live UI, accessibility, SEO, or perf audit | `webapp-testing` + `accessibility-engineering` + `performance-optimization` + `verification-before-completion` | `brainstorming`, `writing-plans`, `requesting-code-review` |
 
 ---
 
-## Step 2: Subagent Isolation, Permissions & Handoff Budgets
+## Step 2: Subagent Isolation, Permissions, Recovery & Budgets
 
 Always pass each subagent:
 - Its exact role file from `agents/<role>.md`
@@ -77,8 +80,10 @@ Always pass each subagent:
 | **Builder** | **Read + Write + Run commands** (owned files only) | Default / Strong |
 | **Reviewer** | **Read + Run verification commands ONLY (NO code edits)** | Default / Strong |
 
-- **Enforcing Isolation:** In Antigravity, use the built-in `research` subagent or define read-only subagents with `EnableWriteTools: false` for Researcher/Planner, and instruct Reviewer never to edit files. In Claude Code, `.claude/agents/*.md` YAML frontmatter enforces `tools` and `disallowedTools` natively.
-- **Handoff Size Budgets:** Keep Researcher Context Packets **≤ 300 words** (use `path:line` pointers and concise bullets) and Builder Handoff Reports **≤ 200 words** so Team Lead context stays lean across phases.
+- **Enforcing Isolation & Antigravity Reviewer No-Edit Verification:** In Antigravity, use the built-in `research` subagent or `EnableWriteTools: false` for Researcher/Planner. Because Antigravity's `EnableWriteTools: true` grants write + shell together, instruct Reviewer never to edit files **and** have Team Lead run `git status --porcelain` / `git diff --stat` before and after Reviewer finishes to verify zero file modifications. In Claude Code, `.claude/agents/*.md` YAML frontmatter enforces `tools` and `disallowedTools` natively.
+- **Fail-Focused Handoff Budgets:** Keep Researcher Context Packets concise with `path:line` pointers (≤ 350 words target; never drop critical contract types) and Builder Handoff Reports ≤ 250 words. Audit/Review lanes keep PASS items to 1-line summaries while preserving full `path:line` + observed CLI evidence for every FAIL/P0/P1 finding.
+- **Subagent Failure & Format Recovery:** If a subagent times out, hits model/quota errors, returns malformed output (e.g., Reviewer omits exact verdict), or violates file boundaries, retry once with a tighter prompt or escalate cleanly to the user—never silently proceed or switch models without permission.
+- **Platform Command Portability:** Shell commands must match the active OS/shell (on Windows PowerShell 5.1, avoid bash-only `&&`, `$(...)`, `grep`, `head`, `cut`; use PowerShell cmdlets or cross-platform Node scripts).
 - **User Communication Rule:** Subagents run in isolated contexts and **never prompt the user directly**. Subagents return open questions, missing-skill install prompts, or approval requests to the **Team Lead**, who interacts with the user and relays answers back.
 
 ---
@@ -102,9 +107,12 @@ Always pass each subagent:
 
 Execute the confirmed Mission Plan **one phase at a time**:
 1. Within the active phase, spawn one or more **Builder** subagents (`agents/builder.md`), each with its explicitly assigned skill(s) from Step 1.4.
-2. **Parallel File-Lock & Contract-Lock Rule:** Parallel Builders may ONLY run concurrently on **strictly non-overlapping files** and must strictly honor the locked Shared Contracts. Never allow two subagents to edit the same file at the same time.
+2. **Parallel File-Lock, Shared Registry & Workspace Mode Rules:**
+   - Parallel Builders may ONLY run concurrently on **strictly non-overlapping files** and must honor the locked Shared Contracts. Never allow two subagents to edit the same file at once.
+   - **Shared Registry / Config Files:** Never split a shared barrel, router, schema, or `package.json` across parallel Builders—sequence shared-file wiring into a dedicated Phase 1 or phase-end integration step owned by one Builder.
+   - **Antigravity Workspace Mode:** Use `Workspace: "inherit"` for non-overlapping file edits when Builders run scoped non-conflicting checks, or `Workspace: "branch"` / `"share"` when parallel Builders run full builds/test suites that could collide on build caches (with explicit Team Lead integration/merge at the phase boundary).
 3. **Test Policy:** Builders add tests per `agents/builder.md` (regression test for bug fixes; tests for new core logic/APIs).
-4. **Blockers:** A Builder that hits a scope, contract, dependency, or approval blocker stops and reports to you (see `agents/builder.md`). Resolve it with the user before continuing; never let a Builder break file locks.
+4. **Blockers & Partial Phase Failure / Rollback:** A Builder that hits a scope, contract, dependency, or approval blocker stops and reports to you (see `agents/builder.md`); never let a Builder break file locks. If Builder-1 finishes and Builder-2 fails or blocks in `inherit` mode, pause the phase, preserve clean diff visibility (`git status`), and resolve with the user before advancing.
 5. **Phase Boundary Integration Check:** When all Builders in the active phase finish:
    - Verify zero import/export mismatches, contract drift, or leftover placeholders (`TODO` / stubs).
    - Confirm each Builder ran scoped checks **and** run a **full-project integration check** (build/typecheck/lint/test suite across the repo) before advancing to the next phase.
@@ -128,5 +136,5 @@ After implementation phases finish (or directly for audit-only / `major-release.
 ### Phase D — Git, Memory & Final Delivery
 
 - Run Git commands **only** if explicitly requested by the user, strictly following the Git Safety section in `references/guardrails.md`.
-- If a durable architectural lesson or recurring gotcha was uncovered, offer to record it concisely in the active workspace memory file (`.agents/MEMORY.md`, or `core/memory/MEMORY.md` if in the agent-team repo, or offer to initialize `.agents/MEMORY.md`).
+- If a durable architectural lesson or recurring gotcha was uncovered, offer to record it concisely in the active workspace memory file (`.agents/MEMORY.md`, or `core/memory/MEMORY.md` if in the agent-team repo, or offer to initialize `.agents/MEMORY.md`). Enforce `MEMORY.md` hygiene: keep ≤ 150 lines, verified facts only, zero secrets/PII, and prune stale entries.
 - Deliver a concise summary listing: tier used, completed phases, modified files, actual commands executed with observed output, and the Reviewer's final verdict.
