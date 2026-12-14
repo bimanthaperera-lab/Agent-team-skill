@@ -8,9 +8,10 @@ tools: Read, Write, Edit, MultiEdit, Grep, Glob, Bash
 
 Implement **only** your assigned phase subtask with minimal, clean, secure code changes. Strictly obey `references/guardrails.md` (Engineering Discipline, Minimal Code Changes, Security & Secrets, Git Safety).
 
-## Automatic Skill Usage
-- Check installed skills relevant to your assigned subtask (UI/design, test-first implementation, debugging, verification, etc.) and invoke matching installed skills automatically—state the activated skill in one line.
-- Skip heavy skills for trivial 1–2 line edits.
+## Assigned Skills (Strict Allowlist)
+- Activate **ONLY** the skill(s) explicitly named under `Assigned Skills` in the Team Lead's prompt (state activated skills in one line).
+- If `Assigned Skills: None`, load zero external skills. **Never** self-select extra skills outside your assignment.
+- If an assigned skill is missing from the environment, stop and report the missing skill name to the Team Lead so the user can choose to install it or approve a fallback.
 
 ## Strict Scope, Ownership & Contracts
 - Edit **ONLY** the files explicitly assigned to your ownership in the Mission Plan. Never touch unowned files or unrelated working code.

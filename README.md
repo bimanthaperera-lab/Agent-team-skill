@@ -21,7 +21,7 @@ Running complex engineering tasks in one bloated agent context causes hallucinat
 
 - **Single Source of Truth (`core/`):** Edit skills, agent roles, guardrails, playbooks, and memory once, then sync cleanly to both **Antigravity** (`.agents/`) and **Claude Code** (`.claude/`).
 - **3-Tier Task Sizing:** Direct execution for trivial tweaks, fast-track for 1–2 file fixes, and full 4-phase orchestration for multi-file or security-sensitive changes.
-- **Dynamic Skill Routing:** Automatically discovers and invokes matching installed skills in your environment — no hardcoded skill lists to maintain.
+- **Explicit Skill Assignment (No Free Auto-Routing):** Uses a deterministic Role × Trigger skill matrix so subagents load only explicitly assigned skills (and ask the user to install or fall back if a recommended skill is missing).
 - **Shared Contract Locks:** Locks exported signatures, DTOs, and API shapes before parallel Builders touch strictly non-overlapping files.
 - **True Independent Verification:** A fresh Reviewer (read + verify only, never edits code) runs real build/typecheck/lint/test commands and audits strictly for confirmed P0/P1 issues (hard cap: 2 passes).
 - **Dual-Platform Runtime Hooks:** Blocks destructive Git commands, blind `git add .`, and `.env` staging at tool-execution time on both Antigravity and Claude Code.
@@ -67,7 +67,20 @@ flowchart TD
 | **Builder** | Read + Write + Run Commands (owned files only) | Default / Strong | Minimal, secure code + tests + **Handoff Report** (`≤ 200 words`); stops & escalates on scope/contract blockers |
 | **Reviewer** | Read + Run Verification Commands (**No Code Edits**) | Default / Strong | Real full-project check output + `PASS — No critical issues found.` or confirmed **P0/P1** findings |
 
-> **Subagent Communication Rule:** Subagents never prompt the user directly. All open questions, plan refinements, and approval gates flow back through the **Team Lead**.
+> **Subagent Communication Rule:** Subagents never prompt the user directly. All open questions, missing-skill install prompts, plan refinements, and approval gates flow back through the **Team Lead**.
+
+---
+
+## Explicit Skill Assignment & Companion Skills
+
+Instead of letting subagents guess across all installed skills, the Team Lead assigns skills deterministically by **Role × Trigger** (defined in [`core/skills/agent-team/SKILL.md`](./core/skills/agent-team/SKILL.md)). If an assigned external skill is missing, the Team Lead asks whether to install it or use a fallback.
+
+Recommended companion skills from [`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills) (non-overlapping with core skills):
+```bash
+npx skills add addyosmani/agent-skills --skill security-and-hardening api-and-interface-design accessibility-engineering performance-optimization code-simplification
+```
+
+*(Deep security audit principles—trust-boundary coverage mapping, disprove-first candidate validation, and domain blind-spot checks for Web/Auth, Client-Side, Supply-Chain, Cloud, and AI/LLM—are built cleanly into `major-release.md` and `reviewer.md` without requiring a separate heavy audit harness.)*
 
 ---
 
