@@ -121,10 +121,16 @@ Execute the confirmed Mission Plan **one phase at a time**:
 ### Phase C — Independent Review & Verification
 
 After implementation phases finish (or directly for audit-only / `major-release.md` go-live checks):
-1. Spawn a **fresh Reviewer subagent** (`agents/reviewer.md`) in a clean context that did **not** write the code.
-   - **Parallel Read-Only Audit Mode:** For broad audits or `major-release.md` go-live checks:
+1. Spawn fresh **Reviewer subagent(s)** (`agents/reviewer.md`) in clean contexts that did **not** write the code, scaled by diff scope:
+   - **Standard Diff (3–7 modified files, single domain):** Spawn **1 fresh Reviewer** for full verification checks and P0/P1 audit.
+   - **Auto-Split Parallel Review (8+ modified files OR 2+ distinct domains, e.g., API + DB + UI):** Spawn **2–3 fresh parallel read-only Reviewers** across non-overlapping concerns so large diffs do not overflow one context:
+     - **Reviewer-A (Core, Contracts & Runtime Verification):** Owns running the full build/typecheck/lint/test suite (only one lane runs the full suite to avoid build-cache collisions) + verifies locked contracts, logic correctness, and regressions (`Assigned Skills: verification-before-completion`).
+     - **Reviewer-B (Security, Auth & Data Integrity — when API/Auth/DB/config touched):** Audits auth/IDOR, input validation, secrets, injection/XSS, and DB integrity (`Assigned Skills: security-and-hardening, verification-before-completion`).
+     - **Reviewer-C (UI, A11y & Perf — when frontend/UI touched):** Audits live UI flows, accessibility, and performance (`Assigned Skills: webapp-testing, accessibility-engineering, performance-optimization, verification-before-completion`).
+     - **Team Lead Merge Gate:** Deduplicate findings across lanes, enforce disprove-first validation against real code/CLI evidence, and dispatch only confirmed `P0/P1` items to Builders.
+   - **Broad Audit / Go-Live (`major-release.md`):**
      1. **Trust-Boundary Coverage Map:** First list the active modules, public/protected routes, and input boundaries so no surface is skipped.
-     2. **Parallel Lanes:** Spawn multiple fresh read-only Reviewer/Researcher subagents concurrently across non-overlapping domains (strictly no code edits), each with its assigned skills.
+     2. **Parallel Lanes:** Spawn up to 4 fresh read-only Reviewer/Researcher subagents concurrently across non-overlapping domains (strictly no code edits), each with its assigned skills.
      3. **Disprove-First Validation:** Attempt to disprove every candidate finding against real code, middleware, and CLI/runtime paths before confirming it as `P0/P1` in the merged Go / No-Go report.
 2. **Independence & No-Edit Rule:** A Builder must **never** approve its own fixes, and the Reviewer must **never** edit code files directly.
 3. The Reviewer follows `agents/reviewer.md` (real full-project checks, P0/P1 audit, exact PASS verdict).
