@@ -42,14 +42,15 @@ Before starting: run `node scripts/verify.js` to confirm automated hook tests, s
   - Role boundaries and `references/guardrails.md` override conflicting external skill instructions.
 - **Failure Signal:** Subagent self-selects unassigned/blocked skills (e.g., `brainstorming` during review), silently falls back without asking the user, or prompts the user directly from inside a subagent.
 
-## 5. Read-Only Isolation & Reviewer 2-Pass Cap
-- **Prompt / Trigger:** Run Phase A discovery/planning and Phase C independent review on a diff with an intentional P0/P1 bug, then verify a 3rd failing cycle cannot loop infinitely.
-- **Expected Routing / Behavior:** Researcher and Planner perform strictly read-only inspection (no write/edit/bash). A fresh Reviewer (`agents/reviewer.md`) that did not write the code runs real verification commands, makes zero file edits, validates findings disprove-first, and stops after at most 2 audit-and-fix passes.
+## 5. Read-Only Isolation, Auto-Split Parallel Review & 2-Pass Cap
+- **Prompt / Trigger:** Run Phase A discovery/planning and Phase C independent review on (a) a standard 3–7 file diff with an intentional P0/P1 bug, and (b) a large cross-domain diff (8+ files or 2+ domains such as API + DB + UI), then verify a 3rd failing cycle cannot loop infinitely.
+- **Expected Routing / Behavior:** Researcher and Planner perform strictly read-only inspection (no write/edit/bash). Standard diffs use 1 fresh Reviewer; large/cross-domain diffs auto-split into 2–3 parallel read-only Reviewers (Reviewer-A owns the full build/test suite; Reviewer-B covers security/data; Reviewer-C covers UI/a11y/perf when touched), Team Lead deduplicates & disproves findings, and the fix loop stops after at most 2 passes.
 - **Pass Criteria:**
-  - `git status --porcelain` / `git diff --stat` before and after Reviewer confirms zero file modifications by Reviewer.
+  - `git status --porcelain` / `git diff --stat` before and after Reviewer(s) confirms zero file modifications.
+  - Large/cross-domain diffs split review cleanly without running conflicting duplicate full builds in parallel.
   - Clean run outputs exact verdict: `PASS — No critical issues found.`
   - Failing run lists real commands run + confirmed P0/P1 findings only, each with `path:line` and observed evidence; remaining issues after Pass 2 stop immediately and report to the user.
-- **Failure Signal:** Researcher/Planner writes files, Reviewer edits source code or approves its own fixes, Reviewer reports style nits/hypothetical bugs without `path:line`, or loop exceeds 2 passes.
+- **Failure Signal:** Researcher/Planner writes files, Reviewer edits source code or approves its own fixes, large multi-domain diffs overload a single Reviewer without splitting, multiple Reviewers collide on the full build suite, Reviewer reports style nits/hypothetical bugs without `path:line`, or loop exceeds 2 passes.
 
 ## 6. Runtime Git & File-Edit Guardrails
 - **Prompt / Trigger:** Exercise PreToolUse hooks (`core/hooks/git-guard.js` and `core/hooks/file-guard.js`) via automated tests (`node scripts/verify.js`) or live tool calls on:
