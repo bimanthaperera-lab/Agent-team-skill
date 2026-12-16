@@ -101,9 +101,9 @@ function projectEditedLineCount(existingContent, edits) {
 
 function buildOverLimitReason(filePath, existingLines, targetLines, maxLines, isLegacy) {
   if (isLegacy) {
-    return `Guardrail §2.5 (400-line file limit): legacy oversized file '${filePath}' would grow from ${existingLines} to ${targetLines} lines (limit: ${maxLines}). Extract newly added logic into a separate cohesive module so the monolith does not grow further.`;
+    return `Guardrail §3 (400-line file limit): legacy oversized file '${filePath}' would grow from ${existingLines} to ${targetLines} lines (limit: ${maxLines}). Extract newly added logic into a separate cohesive module so the monolith does not grow further.`;
   }
-  return `Guardrail §2.5 (400-line file limit): '${filePath}' would be ${targetLines} lines (limit: ${maxLines}). Split responsibilities into cohesive sub-modules before expanding this file, or explicitly approve an exception.`;
+  return `Guardrail §3 (400-line file limit): '${filePath}' would be ${targetLines} lines (limit: ${maxLines}). Split responsibilities into cohesive sub-modules before expanding this file, or explicitly approve an exception.`;
 }
 
 function checkLineBudget(filePath, existingLines, targetLines, maxLines, overLimitDecision) {

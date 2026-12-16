@@ -1,6 +1,6 @@
 # Checklist: Pre-Release / Deploy
 
-Secrets and Git rules: follow `references/guardrails.md` (sections 3 and 4).
+Secrets and Git rules: follow `references/guardrails.md` (sections 5 and 7).
 
 - [ ] Typecheck, lint, full test suite, and production build all pass (real output seen).
 - [ ] No hardcoded secrets in the diff; no `.env` files staged.

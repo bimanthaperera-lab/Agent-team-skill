@@ -1,6 +1,6 @@
 # Checklist: Major Release & Production Go-Live
 
-Run `pre-release.md` first and follow `references/guardrails.md` (sections 1–4). Check **Core** plus **only the feature modules present in the codebase**; verify every item against real code, configs, or CLI output.
+Run `pre-release.md` first and follow `references/guardrails.md` (sections 1–7, where applicable). Check **Core** plus **only the feature modules present in the codebase**; verify every item against real code, configs, or CLI output.
 
 ## Parallel Read-Only Audit Execution
 1. **Step 0 — Trust-Boundary & Module Coverage Map (Team Lead):** Inspect the codebase first to:

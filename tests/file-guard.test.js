@@ -97,7 +97,8 @@ describe("file-guard evaluateFileEdit — 400-line source guardrail (Option A)",
       { readExistingFile: () => null }
     );
     assert.equal(over.decision, "force_ask");
-    assert.match(over.reason, /2\.5|400/);
+    assert.match(over.reason, /§3/);
+    assert.match(over.reason, /400/);
   });
 
   it("respects custom overLimitDecision and maxLines options", () => {
