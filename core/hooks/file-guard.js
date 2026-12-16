@@ -11,6 +11,7 @@
 const fs = require("fs");
 const path = require("path");
 const { isSensitiveEnvToken } = require("./git-guard.js");
+const { evaluateBlastRadius } = require("./blast-radius.js");
 
 const DEFAULT_MAX_LINES = 400;
 
@@ -131,6 +132,25 @@ function evaluateFileEdit(input, options = {}) {
   }
 
   // 2. 400-Line Source File Guardrail (Option A)
+  const lineCheck = evaluateLineLimit(input, filePath, options);
+  if (lineCheck.decision !== "allow") return lineCheck;
+
+  // 3. Runtime Mass-Edit Blast-Radius Guardrail (max 3 silent files by default in CLI mode)
+  if (options.trackBlastRadius === true) {
+    return evaluateBlastRadius(filePath, {
+      cwd: options.cwd,
+      maxSilentFiles: options.maxSilentFiles,
+      windowMs: options.windowMs,
+      now: options.now,
+      ledgerDir: options.ledgerDir,
+      overLimitDecision: options.overLimitDecision,
+    });
+  }
+
+  return { decision: "allow" };
+}
+
+function evaluateLineLimit(input, filePath, options) {
   if (!isCodeFileEligibleForLineLimit(filePath)) return { decision: "allow" };
 
   const maxLines =
@@ -276,7 +296,7 @@ function runCli() {
     allowAndExit();
   }
 
-  const result = evaluateFileEdit(extractFileEditInput(payload, isClaude));
+  const result = evaluateFileEdit(extractFileEditInput(payload, isClaude), { trackBlastRadius: true });
 
   if (isClaude) {
     if (result.decision === "deny" || result.decision === "force_ask") {

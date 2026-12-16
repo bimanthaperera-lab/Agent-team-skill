@@ -196,8 +196,13 @@ describe("sync — runSync integration (repo, project, global)", () => {
       assert.equal(res.warnings.length, 0);
       assert.ok(res.synced.length > 0);
       assert.ok(fs.existsSync(path.join(tmpDir, ".agents", "skills", "agent-team", "SKILL.md")));
+      assert.ok(fs.existsSync(path.join(tmpDir, ".agents", "skills", "agent-team", "references", "skill-matrix.md")));
+      assert.ok(fs.existsSync(path.join(tmpDir, ".agents", "skills", "agent-team", "references", "parallel-review.md")));
       assert.ok(fs.existsSync(path.join(tmpDir, ".agents", "skills", "agent-team", "agents", "builder.md")));
       assert.ok(fs.existsSync(path.join(tmpDir, ".agents", "skills", "agent-team", "playbooks", "README.md")));
+      assert.ok(fs.existsSync(path.join(tmpDir, ".agents", "skills", "agent-team", "playbooks", "new-project.md")));
+      assert.ok(fs.existsSync(path.join(tmpDir, ".claude", "skills", "agent-team", "references", "skill-matrix.md")));
+      assert.ok(fs.existsSync(path.join(tmpDir, ".claude", "skills", "agent-team", "playbooks", "new-project.md")));
       assert.ok(fs.existsSync(path.join(tmpDir, ".claude", "skills", "agent-team", "agents", "reviewer.md")));
       assert.equal(fs.readFileSync(customAgent, "utf8"), "# Custom Agent\n");
       assert.ok(fs.existsSync(path.join(tmpDir, ".agents", "hooks", "git-guard.js")));

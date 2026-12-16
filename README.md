@@ -25,9 +25,9 @@ When one AI agent tries to research, plan, code, and review a large task inside 
 | Without Agent Team | With Agent Team |
 | :--- | :--- |
 | One bloated context guesses file paths & APIs | **Read-only Researcher** verifies real files, imports, and types first |
-| Edits start before you agree on the design | **Planner** locks shared contracts and waits for your approval (3+ files / risky changes) |
-| Parallel edits collide on the same files | **Builders** work on strictly non-overlapping owned files |
-| Agent approves its own buggy code | **Fresh Reviewer(s)** run real build/test commands without editing code (auto-splits on large diffs) |
+| Edits start before you agree on the design | **3 Pre-Code Gates** confirm stack/libraries, Mermaid diagrams, Figma wireframes (`frontend-design`), and a saved `docs/PROJECT_PLAN.md` Sprint/Task board |
+| One overloaded agent tries to build a whole sprint | **Specialist Domain Builders** (DB, Backend, Frontend, Infra) run **1 Sprint & 1 Task at a time** sequentially on scoped files |
+| Agent approves its own buggy code | **Fresh Reviewer(s)** audit **every Sprint before commit** without editing code (auto-splits on large diffs) |
 | Safety relies only on "please don't" prompts | **Runtime PreToolUse hooks** block destructive Git commands, `.env` edits, and >400-line file bloat in code |
 | Heavy ceremony even for a 1-line typo | **3-Tier Sizing** handles trivial tasks directly with zero subagent overhead |
 
@@ -63,14 +63,14 @@ flowchart TD
 
     S -->|"Tier 0: Trivial<br/>(Q&A, typo, 1-2 lines)"| T0["Direct Reply / Edit<br/>Zero subagents, zero ceremony"]
     S -->|"Tier 1: Lightweight<br/>(1-2 files, non-security)"| T1["Fast-Track<br/>Quick Check -> 1 Builder -> Verify"]
-    S -->|"Tier 2: Full Team<br/>(3+ files, feature, DB/Auth, audit)"| PA["Phase A: Discovery & Planning<br/>Researcher -> Planner -> Your Approval"]
+    S -->|"Tier 2: Full Team<br/>(New app, 3+ files, feature, DB/Auth, audit)"| PA["Phase A: 3 Pre-Code Gates<br/>Gate 1: Stack Interview -> Gate 2: Diagrams & Wireframes -> Gate 3: Save docs/PROJECT_PLAN.md"]
 
-    PA -->|"You Confirm Plan & Contracts"| PB["Phase B: Parallel Implementation<br/>Non-overlapping Builders + Integration Check"]
-    PB --> PC["Phase C: Independent Review<br/>1 Reviewer (3-7 files) or 2-3 Parallel Reviewers (8+ files / multi-domain)"]
+    PA -->|"You Approve Blueprint & Sprint Plan"| PB["Phase B: Active Sprint — Task by Task (1 Sprint & 1 Task at a Time)<br/>Specialist Builder per Task (DB / API / UI + frontend-design) -> Verify & Mark [x]"]
+    PB --> PC["Phase C: Mandatory Sprint Review (Before Commit)<br/>1 Reviewer (3-7 files) or 2-3 Parallel Reviewers (8+ files / multi-domain)"]
 
-    PC -->|"Confirmed P0/P1<br/>(Max 2 Fix Passes)"| FIX["Targeted Builder Fix"]
+    PC -->|"Confirmed P0/P1<br/>(Max 2 Fix Passes)"| FIX["Targeted Specialist Builder Fix"]
     FIX --> PC
-    PC -->|"PASS — No critical issues found."| PD["Phase D: Delivery<br/>Summary + Optional Git & Memory Update"]
+    PC -->|"PASS — No critical issues found."| PD["Mark Sprint [x] & Verified Commit -> Next Sprint / Delivery"]
 ```
 
 ### 3-Tier Task Sizing
@@ -117,6 +117,7 @@ Unlike prompt-only rules that an AI can accidentally ignore, **Agent Team** enfo
 | **History & Hook Bypass** | `git commit --amend`, `git commit --no-verify`/`-n`, `git push --no-verify` | Normal commits (even if the commit message mentions `--no-verify` or `;`) |
 | **Blind Staging & `.env` Secrets** | `git add .`, `git add -A`/`--all`, `git add .env*`, and **direct writes/edits to `.env*` files** | Explicit file staging; staging or editing `.env.example`, `.env.sample`, `.env.template` |
 | **400-Line Source Guardrail** | Creating or growing eligible source files past **400 lines** (including `Append: true`) — prompts for confirmation in Antigravity / blocks with split hint in Claude Code | Files `<= 400` lines, shrinking/same-size edits on legacy >400-line files, docs/JSON/lockfiles/migrations/fixtures |
+| **Mass-Edit Blast-Radius Guard** | Silently editing **4+ distinct files** within a 15-min window (`blast-radius.js`) — triggers `force_ask` approval in Antigravity / blocks in Claude Code so runaway hallucinations cannot touch 10–15 files unchecked | Editing 1–3 distinct files, re-editing active files, `docs/PROJECT_PLAN.md`, `MEMORY.md`; auto-resets after a verified Git commit or window expiry |
 
 <details>
 <summary><strong>How hooks wire into Antigravity & Claude Code (technical details)</strong></summary>
@@ -164,7 +165,7 @@ node scripts/sync.js
 
 ## Optional Companion Skills
 
-The orchestrator assigns external skills deterministically by **Role × Trigger** (see [`SKILL.md`](./core/skills/agent-team/SKILL.md)). If an assigned skill is missing, it stops and asks whether you want to install it or use a built-in fallback.
+The orchestrator assigns external skills deterministically by **Role × Domain × Trigger** (see [`references/skill-matrix.md`](./core/skills/agent-team/references/skill-matrix.md)) — with **`frontend-design` mandatory** for all UI design, wireframing, and frontend implementation. If an assigned skill is missing, it stops and asks whether you want to install it or use a built-in fallback.
 
 ```bash
 # Engineering quality & security (addyosmani/agent-skills)
@@ -184,6 +185,7 @@ Drop a short `.agents/MEMORY.md` (`≤ 150 lines`, verified facts only, zero sec
 ### Built-In Operational Playbooks
 | Playbook | File | When To Use |
 | :--- | :--- | :--- |
+| **New Project / Major Feature** | [`new-project.md`](./core/playbooks/new-project.md) | 3 Pre-Code Gates: Stack/Library Interview → Requirements, Applicable Diagrams & Figma Wireframes (`frontend-design`) → Saved `docs/PROJECT_PLAN.md` + 1-Sprint-at-a-Time Specialist Loop |
 | **Feature Release** | [`feature-release.md`](./core/playbooks/feature-release.md) | Completing a feature: edge/error states, tests, feature flags, PR & review gate |
 | **Bug Hotfix** | [`bug-hotfix.md`](./core/playbooks/bug-hotfix.md) | Fast root-cause isolation → minimal patch + regression test → verify |
 | **Pre-Release** | [`pre-release.md`](./core/playbooks/pre-release.md) | Routine staging/deploy check: build, lint, tests, security & migration check |
@@ -223,9 +225,9 @@ Agent-team-skill/
 ├── .github/workflows/verify.yml      # GitHub Actions CI (ubuntu-latest + windows-latest)
 ├── core/                             # Single Source of Truth (edit ONLY here)
 │   ├── agents/                       # researcher.md, planner.md, builder.md, reviewer.md
-│   ├── hooks/                        # file-guard.js, git-branch.js, git-guard.js, shell-parser.js
-│   ├── skills/agent-team/            # SKILL.md + references/guardrails.md
-│   ├── playbooks/                    # feature-release, bug-hotfix, pre-release, major-release, schema-migration
+│   ├── hooks/                        # blast-radius.js, file-guard.js, git-branch.js, git-guard.js, shell-parser.js
+│   ├── skills/agent-team/            # Slim SKILL.md + on-demand references/ (guardrails, skill-matrix, parallel-review)
+│   ├── playbooks/                    # new-project, feature-release, bug-hotfix, pre-release, major-release, schema-migration
 │   └── memory/MEMORY.md              # Shared memory template & hygiene rules
 ├── .agents/                          # Antigravity adapter (hooks.json, hooks/, rules/, synced skills/)
 ├── .claude/                          # Claude Code adapter (settings.json, hooks/, synced agents/ & skills/)

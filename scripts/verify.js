@@ -89,8 +89,12 @@ const claudeSkillDir = path.join(ROOT, ".claude", "skills", "agent-team");
 
 assertIdentical(path.join(coreSkillDir, "SKILL.md"), path.join(agySkillDir, "SKILL.md"));
 assertIdentical(path.join(coreSkillDir, "SKILL.md"), path.join(claudeSkillDir, "SKILL.md"));
-assertIdentical(path.join(coreSkillDir, "references", "guardrails.md"), path.join(agySkillDir, "references", "guardrails.md"));
-assertIdentical(path.join(coreSkillDir, "references", "guardrails.md"), path.join(claudeSkillDir, "references", "guardrails.md"));
+
+for (const file of listFiles(path.join(coreSkillDir, "references"))) {
+  const name = path.basename(file);
+  assertIdentical(file, path.join(agySkillDir, "references", name));
+  assertIdentical(file, path.join(claudeSkillDir, "references", name));
+}
 
 for (const file of listFiles(path.join(ROOT, "core", "agents"))) {
   const name = path.basename(file);
@@ -150,6 +154,7 @@ for (const jsonRel of [".agents/hooks.json", ".claude/settings.json"]) {
 
 const requiredFiles = [
   ".agents/hooks/pre-tool-use.js",
+  ".agents/hooks/blast-radius.js",
   ".agents/hooks/file-guard.js",
   ".agents/hooks/git-guard.js",
   ".agents/hooks/git-branch.js",
@@ -157,6 +162,7 @@ const requiredFiles = [
   ".claude/hooks/pre-tool-use.sh",
   ".claude/hooks/file-guard.sh",
   ".claude/hooks/stop.sh",
+  ".claude/hooks/blast-radius.js",
   ".claude/hooks/file-guard.js",
   ".claude/hooks/git-guard.js",
   ".claude/hooks/git-branch.js",

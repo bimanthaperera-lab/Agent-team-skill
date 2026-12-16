@@ -1,0 +1,73 @@
+# Playbook: New Project / Major Feature (3-Gate Discovery & Specialist Sprints)
+
+Use when building a **new app/project** or a **major feature with underspecified requirements, stack, or UI**. Do **not** write application code until all 3 Pre-Code Gates are explicitly approved by the user.
+
+---
+
+## Pre-Code Gate 1 — Discovery & Stack Interview (Team Lead — HARD STOP #1)
+
+1. **Brownfield Check First:** If an existing repo/manifest exists, run a fast read-only **Researcher** scan so you never re-ask known stack, packages, or architecture facts.
+2. **Ask Only Missing Decisions** (use structured options like `ask_question` when available) with **2–3 concrete options + a `(Recommended)` pick + 1-line trade-offs**:
+   - **Target Users & Core MVP Goal:** Who uses this and what primary problem must v1 solve?
+   - **Tech Stack & Key Libraries:** Framework, DB/ORM, Auth, UI/Styling, State, Testing (confirm missing choices only).
+   - **Scope Boundary:** Must-have MVP features vs explicit v2/Non-Goals.
+   - **Constraints:** Deployment target, roles/permissions, third-party integrations, visual direction.
+   - **UI Wireframes *(when UI screens exist)*:**
+     1. **Figma Wireframes** *(when Figma MCP/plugin is connected)* — draw key screens in Figma for approval.
+     2. **Quick In-Chat Wireframes** *(HTML/ASCII layout)* — fast fallback when Figma is not connected.
+     3. **Skip Wireframes** — proceed from User Flow + Requirements directly.
+3. **Hard Stop:** Wait for user answers before designing architecture or writing any plan. Never invent stack, libraries, auth, DB, or MVP scope.
+
+---
+
+## Pre-Code Gate 2 — Requirements, Diagrams & Wireframes Blueprint (Planner + Team Lead — HARD STOP #2)
+
+Using Gate 1 answers, **Planner** (read-only) drafts the blueprint **before** breaking work into sprints:
+
+1. **Requirements Analysis:** Concise Functional + Non-Functional requirements.
+2. **In-Scope (MVP) & Out-of-Scope:** Explicit boundary list to prevent scope creep.
+3. **User Stories & Acceptance Criteria:** `As a <role>, I want <goal>, so that <value>` with testable ACs.
+4. **Applicable Mermaid Diagrams Only (Zero Bloat — skip N/A diagrams):**
+   - **System Architecture** (`flowchart TD` / `flowchart LR`) — Client, API/Services, DB, Auth, external services *(new apps & multi-layer features)*.
+   - **Use Case Diagram** (`flowchart LR` — Actors -> System Boundary subgraph -> Use Cases) *(role/capability-driven apps)*.
+   - **User Flow / Journey** (`flowchart LR` / `stateDiagram-v2`) *(when UI screens or multi-step flows exist)*.
+   - **ER Diagram** (`erDiagram` — entities, PK/FK, cardinalities) *(ONLY when a database/data model exists)*.
+   - **Class Diagram** (`classDiagram` — domain models, classes, interfaces, relationships) *(ONLY when OOP/service-class hierarchies or rich domain models exist)*.
+   - **Sequence Diagram** (`sequenceDiagram`) *(ONLY when Auth, Payments, Webhooks, or multi-step async API flows exist)*.
+5. **UI Wireframes *(when UI exists and not skipped)*:**
+   - **MANDATORY `frontend-design` skill:** Load `frontend-design` for visual direction and wireframe design (if missing, stop via the Missing Assigned Skill Gate — never silently skip).
+   - **If Figma selected:** Verify Figma MCP/plugin availability & sign-in first; create key-screen wireframes in Figma and share the Figma link/frame list. If unavailable, prompt user to connect Figma or choose HTML/ASCII fallback.
+6. **Hard Stop:** Present the Blueprint (visual Markdown artifact with feedback enabled in Antigravity, or fenced Mermaid blocks in Claude Code) and **wait for explicit user approval** before Sprint breakdown.
+
+---
+
+## Pre-Code Gate 3 — Sprint & Task Breakdown -> Save `docs/PROJECT_PLAN.md` (HARD STOP #3)
+
+1. Once Gate 2 is approved, **Planner** breaks the blueprint into sequential **Sprints -> Specialist Tasks (`- [ ]`)** + locked **Shared Contracts** (exported symbols, types/DTOs, API payloads, DB schemas).
+2. **Team Lead** saves `docs/PROJECT_PLAN.md` in the target project (zero application code written yet) containing:
+   - Project Overview & Confirmed Tech Stack / Libraries
+   - Requirements Analysis + In-Scope / Out-of-Scope
+   - User Stories & Acceptance Criteria
+   - Approved Mermaid Diagrams + Figma/Wireframe Links & UI Direction
+   - Locked Shared Contracts
+   - **Sprint & Task Board** (`Sprint 1`, `Sprint 2`, ... broken into ordered discrete tasks `- [ ] Task 1.1`, `- [ ] Task 1.2`, ..., each with its assigned Domain Specialist, scoped owned files, per-task verification check, and Sprint-end verification commands)
+3. **Hard Stop:** Wait for explicit user confirmation of `docs/PROJECT_PLAN.md` before starting Sprint 1.
+
+---
+
+## Sprint Execution Loop (Strictly 1 Sprint & 1 Task at a Time)
+
+- **Hard Rule — 1 Sprint at a Time:** **NEVER** start or run more than **1 Sprint** concurrently. Do **not** begin Sprint `N+1` until Sprint `N` has passed Independent Review and been closed.
+- **Hard Rule — Strictly Task-by-Task Execution (1 Task at a Time):** Inside the active Sprint, execute ordered tasks **strictly one task at a time sequentially** (`Task 1.1` -> verify & mark `[x]` in `docs/PROJECT_PLAN.md` -> `Task 1.2` -> verify & mark `[x]` -> ...). Never run multiple tasks concurrently or skip ahead to unstarted tasks.
+- **Specialist Domain Delegation (No Solo Mega-Agent):** Never give an entire Sprint to one overloaded Builder. Dispatch **each individual task** to its matching domain specialist Builder strictly within that task's owned files:
+  - **DB / Schema Builder:** schema, migrations, repositories.
+  - **Backend / API Builder:** services, controllers/routes, auth, TDD tests.
+  - **Frontend / UI Builder:** UI components/pages/hooks (**MANDATORY `frontend-design`** + approved Figma/HTML wireframes).
+  - **Infra / Shared Registry Builder:** `package.json`, root routers, shared types.
+- **Per-Task Checkpoint:** After each task finishes, confirm its scoped verification check passed and mark that task `- [x]` in `docs/PROJECT_PLAN.md` before starting the next task.
+- **Sprint Boundary Integration Check:** Once all tasks in the active Sprint are `[x]`, Team Lead verifies zero import/contract drift or placeholders and confirms full build/typecheck/lint/tests pass.
+- **Mandatory Sprint-by-Sprint Independent Review BEFORE Commit:**
+  - Spawn fresh read-only **Reviewer(s)** (`agents/reviewer.md`; see `references/parallel-review.md` if `8+` files / `2+` domains) to run full verification checks and audit Sprint Acceptance Criteria, contracts, and P0/P1 issues.
+  - If confirmed P0/P1 issues exist, dispatch ONLY those targeted fixes back to the matching specialist Builder and re-review (hard cap: 2 passes).
+  - **No Sprint Commit Before PASS:** Require exact `PASS — No critical issues found.` before closing the Sprint.
+- **Close Sprint:** Confirm all Sprint tasks are `[x]` in `docs/PROJECT_PLAN.md`, create a clean Sprint commit **only if** the user requested commits (following Git safety), and then advance to the next Sprint.
