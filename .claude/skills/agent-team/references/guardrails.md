@@ -13,6 +13,7 @@ Follow these rules wherever applicable to the active project and task:
 - **File Line Limit (350–400 Lines Max):** Keep new/refactored source files under **350–400 lines** (excluding lockfiles, generated code, migrations, docs, JSON/YAML configs, static fixtures). Split cohesive modules past ~350 lines before adding more logic.
 - **Legacy >400-Line Files:** For scoped fixes in an existing oversized file, do **not** refactor unrelated code—extract newly added logic/UI into a separate module so the monolith does not grow.
 - **Layer Boundaries *(where layers exist)*:** Keep UI components free of direct DB queries/heavy domain rules; isolate client state/side effects in hooks/stores; keep domain logic in services; keep API routes limited to parsing, validation, auth, calling services, and safe responses; isolate DB/external adapters in repositories.
+- **Shared Contracts *(where multiple layers exist)*:** Keep shared types/DTOs/validation schemas in one canonical module or generated schema (e.g., OpenAPI/ORM/Zod) instead of duplicating shapes across frontend and backend.
 - **Clarity & Types:** Prefer simple, focused functions with early returns and named constants over magic values. In typed codebases, avoid `any` or unchecked suppressions (`@ts-ignore`, `# type: ignore`) unless justified with a brief comment.
 
 ## 3. Reliability, Performance & Data Integrity

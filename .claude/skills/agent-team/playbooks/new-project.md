@@ -44,10 +44,10 @@ Using Gate 1 answers, **Planner** (read-only, **Default / Strong model ONLY — 
 
 ## Pre-Code Gate 3 — Sprint & Task Breakdown -> Save `docs/PLAN.md` (HARD STOP #3)
 
-1. Once Gate 2 is approved and `docs/BLUEPRINT.md` is saved, **Planner** breaks the approved blueprint into sequential **Sprints -> Specialist Tasks (`- [ ]`)** + locked **Shared Contracts** (exported symbols, types/DTOs, API payloads, DB schemas).
+1. Once Gate 2 is approved and `docs/BLUEPRINT.md` is saved, **Planner** breaks the approved blueprint into sequential **Sprints**—each sized as a **small vertical slice of 3–6 discrete Specialist Tasks (`- [ ]`)** (split larger scopes into separate Sprints so Reviewer diffs stay small and focused)—plus locked **Shared Contracts** (exported symbols, types/DTOs, API payloads, DB schemas).
 2. **Team Lead** saves **`docs/PLAN.md`** in the target project (zero application code written yet), cross-referencing `docs/BLUEPRINT.md`, containing:
    - **Locked Shared Contracts** (exported symbols, types/DTOs, API payloads, DB schemas)
-   - **Sprint & Task Board** (`Sprint 1`, `Sprint 2`, ... broken into ordered discrete tasks `- [ ] Task 1.1`, `- [ ] Task 1.2`, ..., each with its assigned Domain Specialist, scoped owned files, per-task verification check, and Sprint-end verification commands)
+   - **Sprint & Task Board** (`Sprint 1`, `Sprint 2`, ... — each scoped to a small vertical slice of **3–6 ordered discrete tasks** `- [ ] Task 1.1`, `- [ ] Task 1.2`, ..., each with its assigned Domain Specialist, scoped owned files, per-task verification check, and Sprint-end verification commands)
 3. **Hard Stop:** Wait for explicit user confirmation of `docs/PLAN.md` before starting Sprint 1.
 
 ---
@@ -62,9 +62,9 @@ Using Gate 1 answers, **Planner** (read-only, **Default / Strong model ONLY — 
   - **Frontend / UI Builder:** UI components/pages/hooks (**MANDATORY `frontend-design`** + approved Figma/HTML wireframes).
   - **Infra / Shared Registry Builder:** `package.json`, root routers, shared types.
 - **Per-Task Checkpoint:** After each task finishes, confirm its scoped verification check passed and mark that task `- [x]` in `docs/PLAN.md` before starting the next task. If a specialist Builder times out or fails, **stop and ask the user** — never silently take over its edits in the parent context.
-- **Sprint Boundary Integration Check:** Once all tasks in the active Sprint are `[x]`, Team Lead verifies zero import/contract drift or placeholders and confirms full build/typecheck/lint/tests pass.
+- **Sprint Boundary Integration Check:** Once all tasks in the active Sprint are `[x]`, Team Lead verifies zero import/contract drift or placeholders, syncs any approved API/DTO/exported-symbol/DB-schema contract changes into **Locked Shared Contracts** in `docs/PLAN.md` (and `docs/BLUEPRINT.md` if scope/architecture changed), and confirms full build/typecheck/lint/tests pass.
 - **Mandatory Sprint-by-Sprint Independent Review BEFORE Commit:**
   - Spawn fresh read-only **Reviewer(s)** (`agents/reviewer.md`; see `references/parallel-review.md` if `8+` files / `2+` domains) to run full verification checks and audit Sprint Acceptance Criteria, contracts, and P0/P1 issues.
   - **Mandatory User-Approved Fix Gate:** If Reviewer(s) report ANY findings (`P0`, `P1`, or noted `P2`), **STOP immediately — never silently auto-fix or dispatch a Builder without asking the user**; present findings clearly and dispatch the matching specialist Builder ONLY for user-approved findings, then re-run fresh Reviewer(s) (hard cap: 2 passes).
   - **No Sprint Commit Before PASS:** Require exact `PASS — No critical issues found.` before closing the Sprint.
-- **Close Sprint:** Confirm all Sprint tasks are `[x]` in `docs/PLAN.md`, create a clean Sprint commit **only if** the user requested commits (following Git safety), and then advance to the next Sprint.
+- **Close Sprint & Fresh-Chat Handover:** Only AFTER `PASS`: (1) ensure any modified API/DTO/exported-symbol/DB-schema contracts are synced into `docs/PLAN.md` (and `docs/BLUEPRINT.md` if scope/architecture changed) so future Sprints never read stale docs, (2) verify all Sprint tasks are `[x]` in `docs/PLAN.md`, (3) create a clean Sprint commit **only if** the user requested commits (following Git safety), (4) offer to record durable gotchas/conventions in `.agents/MEMORY.md` (`<= 150` lines), and (5) print a **ready-to-paste Next-Sprint Fresh-Chat Handover Prompt** recommending a fresh conversation for Sprint `N+1` (e.g., `"Read docs/PLAN.md (and docs/BLUEPRINT.md as needed) + .agents/MEMORY.md, and start Sprint N+1"` — avoiding context bloat and drift across Sprints).
