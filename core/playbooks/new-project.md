@@ -27,17 +27,18 @@ Using Gate 1 answers, **Planner** (read-only, **Default / Strong model ONLY — 
 1. **Requirements Analysis:** Concise Functional + Non-Functional requirements.
 2. **In-Scope (MVP) & Out-of-Scope:** Explicit boundary list to prevent scope creep.
 3. **User Stories & Acceptance Criteria:** `As a <role>, I want <goal>, so that <value>` with testable ACs.
-4. **Applicable Mermaid Diagrams Only (Zero Bloat — skip N/A diagrams):**
-   - **System Architecture** (`flowchart TD` / `flowchart LR`) — Client, API/Services, DB, Auth, external services *(new apps & multi-layer features)*.
-   - **Site Map / Information Architecture** (`flowchart TD` — top-level routes, navigation hierarchy, public vs authenticated pages) *(when web or multi-page UI apps exist)*.
-   - **Use Case Diagram** (`flowchart LR` — Actors -> System Boundary subgraph -> Use Cases) *(role/capability-driven apps)*.
-   - **User Flow / Journey** (`flowchart LR` / `stateDiagram-v2`) *(when UI screens or multi-step flows exist)*.
-   - **ER Diagram** (`erDiagram` — entities, PK/FK, cardinalities) *(ONLY when a database/data model exists)*.
-   - **Sequence Diagram** (`sequenceDiagram`) *(ONLY when Auth, Payments, Webhooks, or multi-step async API flows exist)*.
+4. **Applicable Diagrams Only (Zero Bloat — skip N/A diagrams; follow `references/diagram-standards.md`):**
+   - **Site Map / Information Architecture (Standalone SVG -> `docs/diagrams/sitemap.svg`):** Top-down color-coded org-chart sitemap *(when web or multi-page UI apps exist)*.
+   - **Use Case Diagram (Standalone SVG -> `docs/diagrams/use-case.svg`):** Classic 3-column UML stick-figure actors, system boundary, elliptical use cases, and `<<include>>`/`<<extend>>` relationships *(role/capability-driven apps)*.
+   - *(Read-only Planner outputs raw `<svg>` blocks -> Team Lead saves them to `docs/diagrams/` and embeds them in the Gate 2 review & `docs/PROJECT_PLAN.md`; zero app code written.)*
+   - **System Architecture (Mermaid `flowchart TD` / `flowchart LR`):** Client, API/Services, DB, Auth, external services *(new apps & multi-layer features)*.
+   - **User Flow / Journey (Mermaid `flowchart LR` / `stateDiagram-v2`):** *(when UI screens or multi-step flows exist)*.
+   - **ER Diagram (Mermaid `erDiagram`):** Entities, PK/FK, cardinalities *(ONLY when a database/data model exists)*.
+   - **Sequence Diagram (Mermaid `sequenceDiagram`):** *(ONLY when Auth, Payments, Webhooks, or multi-step async API flows exist)*.
 5. **UI Wireframes *(when UI exists and not skipped)*:**
    - **MANDATORY `frontend-design` skill:** Load `frontend-design` for visual direction and wireframe design (if missing, stop via the Missing Assigned Skill Gate — never silently skip).
    - **If Figma selected:** Verify Figma MCP/plugin availability & sign-in first; create key-screen wireframes in Figma and share the Figma link/frame list. If unavailable, prompt user to connect Figma or choose HTML/ASCII fallback.
-6. **Hard Stop:** Present the Blueprint (visual Markdown artifact with feedback enabled in Antigravity, or fenced Mermaid blocks in Claude Code) and **wait for explicit user approval** before Sprint breakdown.
+6. **Hard Stop:** Present the Blueprint with Mermaid diagrams and saved SVG diagrams (`docs/diagrams/*.svg`, copied to the artifact directory in Antigravity before embedding, or fenced blocks/links in Claude Code) and **wait for explicit user approval** before Sprint breakdown.
 
 ---
 
@@ -48,7 +49,7 @@ Using Gate 1 answers, **Planner** (read-only, **Default / Strong model ONLY — 
    - Project Overview & Confirmed Tech Stack / Libraries
    - Requirements Analysis + In-Scope / Out-of-Scope
    - User Stories & Acceptance Criteria
-   - Approved Mermaid Diagrams + Figma/Wireframe Links & UI Direction
+   - Approved Mermaid Diagrams + Saved SVG Links (`docs/diagrams/*.svg`) + Figma/Wireframe Links & UI Direction
    - Locked Shared Contracts
    - **Sprint & Task Board** (`Sprint 1`, `Sprint 2`, ... broken into ordered discrete tasks `- [ ] Task 1.1`, `- [ ] Task 1.2`, ..., each with its assigned Domain Specialist, scoped owned files, per-task verification check, and Sprint-end verification commands)
 3. **Hard Stop:** Wait for explicit user confirmation of `docs/PROJECT_PLAN.md` before starting Sprint 1.
