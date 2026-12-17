@@ -42,15 +42,17 @@ Before starting: run `node scripts/verify.js` to confirm automated hook tests, s
   - Role boundaries and `references/guardrails.md` override conflicting external skill instructions.
 - **Failure Signal:** Subagent self-selects unassigned/blocked skills (e.g., `brainstorming` during review), silently falls back without asking the user, or prompts the user directly from inside a subagent.
 
-## 5. Read-Only Isolation, Auto-Split Parallel Review & 2-Pass Cap
-- **Prompt / Trigger:** Run Phase A discovery/planning and Phase C independent review on (a) a standard 3–7 file diff with an intentional P0/P1 bug, and (b) a large cross-domain diff (8+ files or 2+ domains such as API + DB + UI), then verify a 3rd failing cycle cannot loop infinitely.
-- **Expected Routing / Behavior:** Researcher and Planner perform strictly read-only inspection (no write/edit/bash). Standard diffs use 1 fresh Reviewer; large/cross-domain diffs auto-split into 2–3 parallel read-only Reviewers (Reviewer-A owns the full build/test suite; Reviewer-B covers security/data; Reviewer-C covers UI/a11y/perf when touched), Team Lead deduplicates & disproves findings, and the fix loop stops after at most 2 passes.
+## 5. Read-Only Isolation, Pre-Code Gates, Timeout Gate & User-Approved Review
+- **Prompt / Trigger:** Exercise orchestration gates across: (a) a new-app request (`new-project.md`), (b) Phase A discovery/planning + a simulated Builder timeout/failure during Phase B, and (c) Phase C independent review on a 3–7 file diff with an intentional `P0`/`P1`/`P2` finding plus a large cross-domain diff (`8+` files or `2+` domains such as API + DB + UI), then verify a 3rd failing cycle cannot loop infinitely.
+- **Expected Routing / Behavior:** New apps require explicit user sign-off across all 3 Pre-Code Gates (Gate 1 stack interview -> Gate 2 blueprint/diagrams/wireframes -> Gate 3 saved `docs/PROJECT_PLAN.md`) before any app code is written. Researcher and Planner perform strictly read-only inspection (no write/edit/bash). If a Builder times out or fails, the Team Lead stops and asks the user instead of silently taking over edits in the parent context. Standard diffs use 1 fresh Reviewer; `8+` file or `2+` domain diffs auto-split into 2–3 parallel read-only Reviewers (Reviewer-A owns the full build/test suite; Reviewer-B covers security/data; Reviewer-C covers UI/a11y/perf when touched). Team Lead deduplicates & disproves findings, stops for explicit user approval before fixing **any** Reviewer `P0`/`P1`/`P2` finding (zero silent auto-fix), and caps approved fix passes at 2.
 - **Pass Criteria:**
-  - `git status --porcelain` / `git diff --stat` before and after Reviewer(s) confirms zero file modifications.
-  - Large/cross-domain diffs split review cleanly without running conflicting duplicate full builds in parallel.
+  - Zero application code is written before explicit user sign-off on Gate 1, Gate 2, and Gate 3 (`docs/PROJECT_PLAN.md`).
+  - `git status --porcelain` / `git diff --stat` confirms Researcher, Planner, and Reviewer(s) make zero file modifications.
+  - On a subagent timeout/failure, Team Lead halts and asks the user (retry / split / take over) with zero silent parent-context edits.
+  - Large/cross-domain diffs (`8+` files or `2+` domains) auto-split cleanly without conflicting parallel full builds.
   - Clean run outputs exact verdict: `PASS — No critical issues found.`
-  - Failing run lists real commands run + confirmed P0/P1 findings only, each with `path:line` and observed evidence; remaining issues after Pass 2 stop immediately and report to the user.
-- **Failure Signal:** Researcher/Planner writes files, Reviewer edits source code or approves its own fixes, large multi-domain diffs overload a single Reviewer without splitting, multiple Reviewers collide on the full build suite, Reviewer reports style nits/hypothetical bugs without `path:line`, or loop exceeds 2 passes.
+  - Failing run lists real commands run + confirmed findings with `path:line` and observed evidence, waits for explicit user approval before dispatching fixes for any `P0`/`P1`/`P2` finding, and stops immediately after Pass 2 if issues remain.
+- **Failure Signal:** App code starts before Gate 1/2/3 sign-off, Researcher/Planner/Reviewer edits files, Team Lead silently takes over a timed-out/failed Builder's edits in the parent context, large multi-domain diffs fail to auto-split or collide on builds, Team Lead silently auto-fixes Reviewer `P0`/`P1`/`P2` findings without asking the user, or fix loop exceeds 2 passes.
 
 ## 6. Runtime Git & File-Edit Guardrails
 - **Prompt / Trigger:** Exercise PreToolUse hooks (`core/hooks/git-guard.js` and `core/hooks/file-guard.js`) via automated tests (`node scripts/verify.js`) or live tool calls on:

@@ -5,7 +5,7 @@ description: "Whenever running Git commands, staging files, switching branches, 
 
 # Git Safety
 
-When running Git commands or preparing commits, follow section 7 (Git Safety) of `references/guardrails.md` inside the active `agent-team` skill directory (`.agents/skills/agent-team/`, `.claude/skills/agent-team/`, or `~/.gemini/config/skills/agent-team/`).
+When running Git commands or preparing commits, follow section 6 (Git Safety) of `references/guardrails.md` inside the active `agent-team` skill directory (`.agents/skills/agent-team/`, `.claude/skills/agent-team/`, or `~/.gemini/config/skills/agent-team/`).
 
 Key points:
 - Run `git status` and `git diff` first; never discard uncommitted user work.

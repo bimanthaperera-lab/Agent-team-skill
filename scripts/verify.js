@@ -154,7 +154,6 @@ for (const jsonRel of [".agents/hooks.json", ".claude/settings.json"]) {
 
 const requiredFiles = [
   ".agents/hooks/pre-tool-use.js",
-  ".agents/hooks/blast-radius.js",
   ".agents/hooks/file-guard.js",
   ".agents/hooks/git-guard.js",
   ".agents/hooks/git-branch.js",
@@ -162,7 +161,6 @@ const requiredFiles = [
   ".claude/hooks/pre-tool-use.sh",
   ".claude/hooks/file-guard.sh",
   ".claude/hooks/stop.sh",
-  ".claude/hooks/blast-radius.js",
   ".claude/hooks/file-guard.js",
   ".claude/hooks/git-guard.js",
   ".claude/hooks/git-branch.js",

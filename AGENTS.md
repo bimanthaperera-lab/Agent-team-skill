@@ -7,4 +7,5 @@
   - Verify real files, imports, types, and packages before editing; never claim a test/build passed without executing it and observing output.
   - Require explicit user confirmation before editing **3+ source/config files**, DB schemas, auth/CORS weakening, permission changes, or schema drops.
   - Never hardcode secrets, commit `.env` files, or expose server-only secrets to client bundles.
+  - Never silently take over a timed-out/failed subagent's edits in the parent context, and never silently auto-fix Reviewer findings (`P0`/`P1`/`P2`)—always stop, report clearly, and wait for explicit user approval.
   - Never run destructive/hook-bypassing Git commands (`reset --hard`, `clean -f`, `checkout -- .`, `restore .`, `push --force`/`-f`, `branch -D`, `--amend`, `rebase`, `--no-verify`, `stash drop`) or push directly to `main`/`master` without explicit user approval.

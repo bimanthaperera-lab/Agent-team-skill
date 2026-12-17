@@ -11,7 +11,6 @@
 const fs = require("fs");
 const path = require("path");
 const { isSensitiveEnvToken } = require("./git-guard.js");
-const { evaluateBlastRadius } = require("./blast-radius.js");
 
 const DEFAULT_MAX_LINES = 400;
 
@@ -102,9 +101,9 @@ function projectEditedLineCount(existingContent, edits) {
 
 function buildOverLimitReason(filePath, existingLines, targetLines, maxLines, isLegacy) {
   if (isLegacy) {
-    return `Guardrail §3 (400-line file limit): legacy oversized file '${filePath}' would grow from ${existingLines} to ${targetLines} lines (limit: ${maxLines}). Extract newly added logic into a separate cohesive module so the monolith does not grow further.`;
+    return `Guardrail §2 (400-line file limit): legacy oversized file '${filePath}' would grow from ${existingLines} to ${targetLines} lines (limit: ${maxLines}). Extract newly added logic into a separate cohesive module so the monolith does not grow further.`;
   }
-  return `Guardrail §3 (400-line file limit): '${filePath}' would be ${targetLines} lines (limit: ${maxLines}). Split responsibilities into cohesive sub-modules before expanding this file, or explicitly approve an exception.`;
+  return `Guardrail §2 (400-line file limit): '${filePath}' would be ${targetLines} lines (limit: ${maxLines}). Split responsibilities into cohesive sub-modules before expanding this file, or explicitly approve an exception.`;
 }
 
 function checkLineBudget(filePath, existingLines, targetLines, maxLines, overLimitDecision) {
@@ -132,22 +131,7 @@ function evaluateFileEdit(input, options = {}) {
   }
 
   // 2. 400-Line Source File Guardrail (Option A)
-  const lineCheck = evaluateLineLimit(input, filePath, options);
-  if (lineCheck.decision !== "allow") return lineCheck;
-
-  // 3. Runtime Mass-Edit Blast-Radius Guardrail (max 3 silent files by default in CLI mode)
-  if (options.trackBlastRadius === true) {
-    return evaluateBlastRadius(filePath, {
-      cwd: options.cwd,
-      maxSilentFiles: options.maxSilentFiles,
-      windowMs: options.windowMs,
-      now: options.now,
-      ledgerDir: options.ledgerDir,
-      overLimitDecision: options.overLimitDecision,
-    });
-  }
-
-  return { decision: "allow" };
+  return evaluateLineLimit(input, filePath, options);
 }
 
 function evaluateLineLimit(input, filePath, options) {
@@ -296,7 +280,7 @@ function runCli() {
     allowAndExit();
   }
 
-  const result = evaluateFileEdit(extractFileEditInput(payload, isClaude), { trackBlastRadius: true });
+  const result = evaluateFileEdit(extractFileEditInput(payload, isClaude));
 
   if (isClaude) {
     if (result.decision === "deny" || result.decision === "force_ask") {

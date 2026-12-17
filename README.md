@@ -68,7 +68,7 @@ flowchart TD
     PA -->|"You Approve Blueprint & Sprint Plan"| PB["Phase B: Active Sprint — Task by Task (1 Sprint & 1 Task at a Time)<br/>Specialist Builder per Task (DB / API / UI + frontend-design) -> Verify & Mark [x]"]
     PB --> PC["Phase C: Mandatory Sprint Review (Before Commit)<br/>1 Reviewer (3-7 files) or 2-3 Parallel Reviewers (8+ files / multi-domain)"]
 
-    PC -->|"Confirmed P0/P1<br/>(Max 2 Fix Passes)"| FIX["Targeted Specialist Builder Fix"]
+    PC -->|"Findings (P0/P1/P2)<br/>User Approves Fixes (Max 2 Passes)"| FIX["Targeted Specialist Builder Fix"]
     FIX --> PC
     PC -->|"PASS — No critical issues found."| PD["Mark Sprint [x] & Verified Commit -> Next Sprint / Delivery"]
 ```
@@ -86,7 +86,7 @@ flowchart TD
 For new apps and major features ([`new-project.md`](./core/playbooks/new-project.md)), **no application code is written** until three user-approved gates pass — eliminating assumption-driven rework, hallucinations, and token waste:
 
 1. **Gate 1 — Discovery & Stack Interview:** Scans existing code first (if brownfield), then asks only missing decisions with **2–3 concrete options + `(Recommended)` + trade-offs** (target users, MVP goal, stack & libraries, scope, and Figma vs HTML/ASCII wireframes).
-2. **Gate 2 — Blueprint, Applicable Diagrams & Wireframes:** Locks Functional/Non-Functional requirements, In/Out-of-Scope, User Stories + Acceptance Criteria, **applicable Mermaid diagrams only** (System Architecture, Use Case, User Flow, ER, Class, Sequence — skipping irrelevant ones), and UI wireframes (Figma MCP/plugin or HTML/ASCII fallback) with **`frontend-design` mandatory** for all UI work.
+2. **Gate 2 — Blueprint, Applicable Diagrams & Wireframes:** Locks Functional/Non-Functional requirements, In/Out-of-Scope, User Stories + Acceptance Criteria, **applicable Mermaid diagrams only** (System Architecture, Site Map, Use Case, User Flow, ER, Sequence — skipping irrelevant ones), and UI wireframes (Figma MCP/plugin or HTML/ASCII fallback) with **`frontend-design` mandatory** for all UI work.
 3. **Gate 3 — Saved Sprint & Task Board (`docs/PROJECT_PLAN.md`):** Saves an ordered Sprint checklist (`Sprint 1` → `Task 1.1`, `Task 1.2`, ...) with specialist owners, file ownership, dependencies, and exit criteria before coding begins.
 4. **Sequential Specialist Execution (1 Sprint & 1 Task at a Time):** Executes **one Sprint** and **one Task** at a time (`Task 1.1` → matching domain specialist: DB, Backend/API, Frontend/UI + `frontend-design`, or Infra → verify & mark `[x]` → `Task 1.2`), followed by a **mandatory independent Sprint Review (`PASS`) before committing** and moving to the next Sprint.
 
@@ -94,7 +94,7 @@ For new apps and major features ([`new-project.md`](./core/playbooks/new-project
 
 ### Auto-Split Independent Review (Phase C)
 
-Reviewers never edit code and never approve their own work. On larger changes, review automatically scales so one context never gets overloaded:
+Reviewers never edit code and never approve their own work. Any Reviewer findings (`P0`/`P1`/`P2`) require **explicit user approval before fixing** (zero silent auto-fix, max 2 passes), and timed-out or failed subagents always stop for user confirmation rather than triggering silent parent-context takeover. On larger changes, review automatically scales so one context never gets overloaded:
 
 | Diff Size / Scope | Reviewers Spawned | How Work Is Split |
 | :--- | :--- | :--- |
@@ -109,11 +109,11 @@ Reviewers never edit code and never approve their own work. On larger changes, r
 | Role | What They Can Do | What They Cannot Do | Deliverable |
 | :--- | :--- | :--- | :--- |
 | **Researcher** | Read files, search code, inspect `package.json` & types | Never edits files or runs shell commands | Verified **Context Packet** (`path:line` pointers, `≤ 350 words`) |
-| **Planner** | Draft Gate 2 Blueprint (Requirements, Scope, User Stories, applicable Mermaid diagrams incl. Class/ER/Sequence, Wireframes), Gate 3 `docs/PROJECT_PLAN.md`, and locked shared contracts | Never edits files or runs shell commands | Approved **Blueprint** + **Sprint/Task Plan** + locked **Shared Contracts** |
+| **Planner** | Draft Gate 2 Blueprint (Requirements, Scope, User Stories, applicable Mermaid diagrams incl. Architecture/Site Map/User Flow/ER/Use Case/Sequence, Wireframes), Gate 3 `docs/PROJECT_PLAN.md`, and locked shared contracts | Never edits files or runs shell commands | Approved **Blueprint** + **Sprint/Task Plan** + locked **Shared Contracts** |
 | **Builder** | Execute **1 assigned Task at a time** as a domain specialist (DB, Backend/API, Frontend/UI with mandatory `frontend-design`, Infra), write tests, run scoped checks | Never touches unowned files or starts extra tasks; stops & escalates blockers | Minimal, secure code + tests + **Handoff Report** (`≤ 250 words`) |
 | **Reviewer** | Audit **every Sprint before commit**, run real build/lint/test/CLI checks, flag confirmed P0/P1 findings | **Never modifies source files** (verified via `git status`) | Observed CLI evidence + `PASS — No critical issues found.` or confirmed P0/P1 findings |
 
-> **Single Point of Contact:** Subagents never interrupt you directly. All open questions, approval gates, and missing-skill install prompts flow cleanly through the **Team Lead**.
+> **Single Point of Contact:** Subagents never interrupt you directly. All open questions, approval gates (including Reviewer findings and subagent timeouts), and missing-skill install prompts flow cleanly through the **Team Lead**.
 
 ---
 
@@ -128,13 +128,12 @@ Unlike prompt-only rules that an AI can accidentally ignore, **Agent Team** enfo
 | **History & Hook Bypass** | `git commit --amend`, `git commit --no-verify`/`-n`, `git push --no-verify` | Normal commits (even if the commit message mentions `--no-verify` or `;`) |
 | **Blind Staging & `.env` Secrets** | `git add .`, `git add -A`/`--all`, `git add .env*`, and **direct writes/edits to `.env*` files** | Explicit file staging; staging or editing `.env.example`, `.env.sample`, `.env.template` |
 | **400-Line Source Guardrail** | Creating or growing eligible source files past **400 lines** (including `Append: true`) — prompts for confirmation in Antigravity / blocks with split hint in Claude Code | Files `<= 400` lines, shrinking/same-size edits on legacy >400-line files, docs/JSON/lockfiles/migrations/fixtures |
-| **Mass-Edit Blast-Radius Guard** | Silently editing **4+ distinct files** within a 15-min window (`blast-radius.js`, configurable via `AGENT_TEAM_MAX_SILENT_FILES`) — triggers `force_ask` approval in Antigravity / blocks in Claude Code so runaway hallucinations cannot touch 10–15 files unchecked | Editing 1–3 distinct files, re-editing active files, `docs/PROJECT_PLAN.md`, `MEMORY.md`; auto-resets after a verified Git commit or window expiry |
 
 <details>
 <summary><strong>How hooks wire into Antigravity & Claude Code (technical details)</strong></summary>
 
-- **Antigravity:** `.agents/hooks.json` runs `pre-tool-use.js` (`run_command` → `git-guard.js` + `git-branch.js` + `shell-parser.js`) and `file-guard.js` (`write_to_file`/`replace_file_content`/`multi_replace_file_content` → `.env` guard + 400-line check + `blast-radius.js`) using strict protojson stdout (`{ decision: "allow" | "deny" | "force_ask", reason? }`, exit `0`).
-- **Claude Code:** `.claude/settings.json` runs `pre-tool-use.sh` (`Bash` → `git-guard.js --claude` with Python/`jq` fallback), `file-guard.sh` (`Write|Edit|MultiEdit` → `file-guard.js --claude` + `blast-radius.js`), and `stop.sh` (exit `0` allow, exit `2` + stderr block).
+- **Antigravity:** `.agents/hooks.json` runs `pre-tool-use.js` (`run_command` → `git-guard.js` + `git-branch.js` + `shell-parser.js`) and `file-guard.js` (`write_to_file`/`replace_file_content`/`multi_replace_file_content` → `.env` guard + 400-line check) using strict protojson stdout (`{ decision: "allow" | "deny" | "force_ask", reason? }`, exit `0`).
+- **Claude Code:** `.claude/settings.json` runs `pre-tool-use.sh` (`Bash` → `git-guard.js --claude` with Python/`jq` fallback), `file-guard.sh` (`Write|Edit|MultiEdit` → `file-guard.js --claude`), and `stop.sh` (exit `0` allow, exit `2` + stderr block).
 
 </details>
 
@@ -152,8 +151,8 @@ node scripts/sync.js --global
 ```
 
 **Installs automatically:**
-- **Antigravity (`~/.gemini/config/`):** `skills/agent-team/`, 6 hooks (`pre-tool-use.js`, `file-guard.js`, `blast-radius.js`, `git-guard.js`, `git-branch.js`, `shell-parser.js`), safe merge into `hooks.json`, and global rules (`agent-team-core.md`, `git-safety.md`).
-- **Claude Code (`~/.claude/`):** `skills/agent-team/`, 4 managed subagents (`researcher`, `planner`, `builder`, `reviewer`), 8 hooks (`pre-tool-use.sh`, `file-guard.sh`, `stop.sh` + 5 canonical JS engines incl. `blast-radius.js`), and safe merge into `settings.json` with quoted `"$HOME/.claude/hooks/..."` paths.
+- **Antigravity (`~/.gemini/config/`):** `skills/agent-team/`, 5 hooks (`pre-tool-use.js`, `file-guard.js`, `git-guard.js`, `git-branch.js`, `shell-parser.js`), safe merge into `hooks.json`, and global rules (`agent-team-core.md`, `git-safety.md`).
+- **Claude Code (`~/.claude/`):** `skills/agent-team/`, 4 managed subagents (`researcher`, `planner`, `builder`, `reviewer`), 7 hooks (`pre-tool-use.sh`, `file-guard.sh`, `stop.sh` + 4 canonical JS engines), and safe merge into `settings.json` with quoted `"$HOME/.claude/hooks/..."` paths.
 
 ### Option B — Per-Project Install (Share Setup Inside a Team Repo)
 
@@ -196,7 +195,7 @@ Drop a short `.agents/MEMORY.md` (`≤ 150 lines`, verified facts only, zero sec
 ### Built-In Operational Playbooks
 | Playbook | File | When To Use |
 | :--- | :--- | :--- |
-| **New Project / Major Feature** | [`new-project.md`](./core/playbooks/new-project.md) | 3 Pre-Code Gates: Stack/Library Interview → Requirements, Applicable Diagrams (incl. Class) & Figma Wireframes (`frontend-design`) → Saved `docs/PROJECT_PLAN.md` + 1-Sprint & 1-Task-at-a-Time Specialist Loop |
+| **New Project / Major Feature** | [`new-project.md`](./core/playbooks/new-project.md) | 3 Pre-Code Gates: Stack/Library Interview → Requirements, Applicable Diagrams (Architecture, Site Map, User Flow, ER, Use Case, Sequence) & Figma Wireframes (`frontend-design`) → Saved `docs/PROJECT_PLAN.md` + 1-Sprint & 1-Task-at-a-Time Specialist Loop |
 | **Feature Release** | [`feature-release.md`](./core/playbooks/feature-release.md) | Completing a feature: edge/error states, tests, feature flags, PR & review gate |
 | **Bug Hotfix** | [`bug-hotfix.md`](./core/playbooks/bug-hotfix.md) | Fast root-cause isolation → minimal patch + regression test → verify |
 | **Pre-Release** | [`pre-release.md`](./core/playbooks/pre-release.md) | Routine staging/deploy check: build, lint, tests, security & migration check |
@@ -236,7 +235,7 @@ Agent-team-skill/
 ├── .github/workflows/verify.yml      # GitHub Actions CI (ubuntu-latest + windows-latest)
 ├── core/                             # Single Source of Truth (edit ONLY here)
 │   ├── agents/                       # researcher.md, planner.md, builder.md, reviewer.md
-│   ├── hooks/                        # blast-radius.js, file-guard.js, git-branch.js, git-guard.js, shell-parser.js
+│   ├── hooks/                        # file-guard.js, git-branch.js, git-guard.js, shell-parser.js
 │   ├── skills/agent-team/            # Slim SKILL.md + on-demand references/ (guardrails, skill-matrix, parallel-review)
 │   ├── playbooks/                    # new-project, feature-release, bug-hotfix, pre-release, major-release, schema-migration
 │   └── memory/MEMORY.md              # Shared memory template & hygiene rules
@@ -251,7 +250,6 @@ Agent-team-skill/
 │   ├── git-guard.test.js             # Git & shell-wrapper guardrail tests
 │   ├── git-branch.test.js            # Branch-aware push, worktree & remote URL tests
 │   ├── file-guard.test.js            # .env edit protection & 400-line guardrail tests
-│   ├── blast-radius.test.js          # Runtime mass-edit blast-radius guard tests
 │   ├── sync.test.js                  # Repo/project/global sync & JSON merge tests
 │   ├── doctor.test.js                # Diagnostics CLI & legacy-rule guard tests
 │   └── scenarios.md                  # Manual prompt & orchestration regression checklist

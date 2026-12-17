@@ -32,37 +32,41 @@ You are the **Team Lead**. Never run multi-file engineering solo in one bloated 
 | Role | Tool Boundary | Recommended Model |
 | :--- | :--- | :--- |
 | **Researcher** | **Strictly Read-Only** (no write/edit/bash) | Fast/Light for scans; default for debugging |
-| **Planner** | **Strictly Read-Only** (no write/edit/bash) | Default / Strong |
+| **Planner** | **Strictly Read-Only** (no write/edit/bash) | **Default / Strong ONLY** *(never Fast/Light/`flash` for diagrams or plans)* |
 | **Builder** | **Read + Write + Run commands** (owned files only) | Default / Strong |
 | **Reviewer** | **Read + Run verification ONLY (NO edits)** | Default / Strong |
 
 - **Isolation:** In Antigravity, use read-only subagents (`research` / `EnableWriteTools: false`) for Researcher/Planner; for Reviewer, forbid edits **and** verify zero changes via `git status --porcelain` before/after. Claude Code enforces `tools`/`disallowedTools` via `.claude/agents/*.md`.
-- **Budgets & Recovery:** Researcher packets `<= 350` words; Builder handoffs `<= 250` words (`path:line` + full error output). On timeout, bad format, or boundary violation, retry once tightly or escalate—never switch models or bypass gates silently.
+- **Budgets & Recovery (No Silent Parent Takeover):** Researcher packets `<= 350` words; Builder handoffs `<= 250` words (`path:line` + full error output). If any subagent (single or parallel) times out, hits model/quota errors, returns malformed output, or violates file boundaries, **STOP immediately** — **NEVER silently take over and edit/build the subagent's assigned files directly in the parent Team Lead context**, and never silently proceed or switch models; preserve `git status`, report clearly what timed out/failed, and wait for explicit user direction (retry subagent, run sequentially, switch model, or authorize direct takeover).
 - **Communication & OS:** Subagents never prompt the user directly—all questions/gates route through Team Lead. Match shell syntax to the OS (on Windows PowerShell 5.1, avoid bash-only `&&`, `$(...)`, `grep`, `head`).
 
 ---
 
 ## Step 3: Tier 2 Execution Flow
 
-### Phase A — Pre-Code Discovery, Blueprint & Plan Sign-Off
+### Phase A — Pre-Code Discovery, Blueprint & Plan Sign-Off (**ZERO App Code Until Approved**)
 
+- **Hard Rule — Zero Code Before Saved Plan Sign-Off:** **NEVER** create or edit application code files until discovery questions are answered, any required diagrams/wireframes are reviewed, the plan file (`docs/PROJECT_PLAN.md` for new apps; `docs/PLAN.md` for existing-repo Tier 2 tasks) is saved, and the user explicitly approves it.
 - **New App or Underspecified Feature -> Strictly follow `playbooks/new-project.md` (3 Hard Stops before app code):**
   1. **Gate 1 — Discovery & Stack Interview:** Fast Researcher scan if repo exists. Ask only missing decisions with 2–3 concrete options + `(Recommended)` + trade-offs (users, MVP goal, stack/libraries, scope, Figma/HTML wireframes). Wait for answers.
-  2. **Gate 2 — Blueprint Approval:** Planner drafts Requirements, In/Out-of-Scope, User Stories + ACs, **applicable Mermaid diagrams** (Architecture, Use Case, User Flow, ER, Class, Sequence), and UI Wireframes (Figma or HTML/ASCII with **mandatory `frontend-design`**). Wait for approval.
+  2. **Gate 2 — Blueprint Approval (Default / Strong Model ONLY):** Planner (running on a **Default / Strong model — never Fast/Light/`flash`**) drafts Requirements, In/Out-of-Scope, User Stories + ACs, **applicable Mermaid diagrams** (Architecture, Site Map, User Flow, ER, Use Case, Sequence; skip `N/A` types), and UI Wireframes (Figma or HTML/ASCII with **mandatory `frontend-design`**). Wait for approval.
   3. **Gate 3 — Sprint Plan Saved (`docs/PROJECT_PLAN.md`):** Planner breaks approved blueprint into sequential Sprints -> Specialist Tasks (`- [ ]`) + locked Shared Contracts; Team Lead saves `docs/PROJECT_PLAN.md` (zero app code yet) and waits for confirmation.
-- **Scoped Existing-Repo Task or User Plan:** Researcher -> Planner cross-checks real code, flags unconfirmed blockers (never guesses stack/scope), asks if user wants plan refined, locks **Shared Contracts**, and waits for explicit user confirmation.
+- **Existing (Brownfield) App — Tier 2 Task or User Plan:**
+  1. **Read-Only Discovery & Scope Interview:** Researcher inspects real code, stack, and affected surfaces. Team Lead asks the user clarifying questions for any missing scope, edge cases, or design choices (2–3 concrete options + `(Recommended)` — never guess) and waits for answers.
+  2. **Plan & Save (`docs/PLAN.md` — Zero Code Yet):** Planner (**Default / Strong model ONLY**) cross-checks real code, locks **Shared Contracts**, includes applicable Mermaid diagrams if architecture/flow/data changes, and breaks work into ordered specialist tasks (`- [ ]`). Team Lead saves **`docs/PLAN.md`** (never touches app code yet) and waits for explicit user confirmation before Phase B.
 
 ### Phase B — Task-by-Task Specialist Sprint Execution (1 Sprint & 1 Task at a Time)
 
-- **Hard Rules — 1 Sprint & 1 Task at a Time:** **NEVER** start more than **1 Sprint** concurrently, and execute the active Sprint's tasks **strictly one task at a time sequentially** (`Task 1.1` -> verify & mark `[x]` in `docs/PROJECT_PLAN.md` -> `Task 1.2` -> ...). Finish, review, and close Sprint `N` before starting Sprint `N+1`.
+- **Hard Rules — 1 Sprint & 1 Task at a Time:** **NEVER** start more than **1 Sprint** concurrently, and execute the active Sprint's tasks **strictly one task at a time sequentially** (`Task 1.1` -> verify & mark `[x]` in `docs/PROJECT_PLAN.md` or `docs/PLAN.md` -> `Task 1.2` -> ...). Finish, review, and close Sprint `N` before starting Sprint `N+1`.
 - **Specialist Domain Delegation (No Solo Mega-Agent):** Never give a whole Sprint to one Builder. Dispatch **each task** to its matching domain Builder strictly inside that task's owned files: **DB/Schema**, **Backend/API**, **Frontend/UI** (**mandatory `frontend-design`** + approved wireframes), or **Infra/Shared**.
-- **Per-Task & Sprint Integration:** Pause on any Builder blocker/failure and resolve with the user. Mark each task `[x]` after its scoped check passes; once all tasks in the active Sprint finish, verify zero contract/import drift or `TODO` stubs and pass full build/typecheck/lint/tests before Phase C.
+- **Per-Task & Sprint Integration:** On any Builder timeout, failure, or blocker, **stop immediately without silently taking over the Builder's edits in the parent context**, preserve `git status`, and ask the user how to proceed. Mark each task `[x]` after its scoped check passes; once all tasks in the active Sprint finish, verify zero contract/import drift or `TODO` stubs and pass full build/typecheck/lint/tests before Phase C.
 
 ### Phase C — Mandatory Sprint-by-Sprint Independent Review (Before Commit)
 
 - At the end of **every Sprint** (or directly for audit-only), spawn fresh read-only **Reviewer(s)** (`agents/reviewer.md`). For `8+` files, `2+` domains, or Go-Live, load `references/parallel-review.md` for parallel review lanes.
-- **Independence & Cap (Max 2 Passes):** Builders never approve their own code; Reviewers never edit files. Require exact `PASS — No critical issues found.` Send confirmed P0/P1 findings ONLY to the matching specialist Builder -> fresh Reviewer; stop and report to user if unresolved after Pass 2.
-- **Close Sprint:** Only AFTER `PASS`, confirm all Sprint tasks are `- [x]` in `docs/PROJECT_PLAN.md`, run a verified Sprint commit **only if** requested (following `git-safety.md`), then start the next Sprint.
+- **Independence & Cap (Max 2 Passes):** Builders never approve their own code; Reviewers never edit files. Require exact `PASS — No critical issues found.`; stop and report to user if unresolved after Pass 2.
+- **Mandatory User Approval Before Fixing ANY Review Findings (`P0`/`P1`/`P2`):** Whenever Reviewer(s) report **any** findings (`P0`, `P1`, or noted `P2`/minor issues), **STOP immediately — NEVER silently auto-fix or dispatch a Builder without asking the user**. Present deduplicated findings clearly (severity, `path:line`, impact, evidence, minimal fix option) and wait for explicit user approval on which items to fix; only after approval dispatch the matching specialist Builder for ONLY the user-approved items, then re-run fresh Reviewer(s) (hard cap: 2 passes).
+- **Close Sprint:** Only AFTER `PASS`, confirm all Sprint tasks are `- [x]` in `docs/PROJECT_PLAN.md` (or `docs/PLAN.md`), run a verified Sprint commit **only if** requested (following `git-safety.md`), then start the next Sprint.
 
 ### Phase D — Final Delivery & Memory
 

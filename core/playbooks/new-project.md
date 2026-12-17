@@ -22,17 +22,17 @@ Use when building a **new app/project** or a **major feature with underspecified
 
 ## Pre-Code Gate 2 — Requirements, Diagrams & Wireframes Blueprint (Planner + Team Lead — HARD STOP #2)
 
-Using Gate 1 answers, **Planner** (read-only) drafts the blueprint **before** breaking work into sprints:
+Using Gate 1 answers, **Planner** (read-only, **Default / Strong model ONLY — never Fast/Light/`flash`** so architecture and diagrams are accurate before any code is written) drafts the blueprint **before** breaking work into sprints:
 
 1. **Requirements Analysis:** Concise Functional + Non-Functional requirements.
 2. **In-Scope (MVP) & Out-of-Scope:** Explicit boundary list to prevent scope creep.
 3. **User Stories & Acceptance Criteria:** `As a <role>, I want <goal>, so that <value>` with testable ACs.
 4. **Applicable Mermaid Diagrams Only (Zero Bloat — skip N/A diagrams):**
    - **System Architecture** (`flowchart TD` / `flowchart LR`) — Client, API/Services, DB, Auth, external services *(new apps & multi-layer features)*.
+   - **Site Map / Information Architecture** (`flowchart TD` — top-level routes, navigation hierarchy, public vs authenticated pages) *(when web or multi-page UI apps exist)*.
    - **Use Case Diagram** (`flowchart LR` — Actors -> System Boundary subgraph -> Use Cases) *(role/capability-driven apps)*.
    - **User Flow / Journey** (`flowchart LR` / `stateDiagram-v2`) *(when UI screens or multi-step flows exist)*.
    - **ER Diagram** (`erDiagram` — entities, PK/FK, cardinalities) *(ONLY when a database/data model exists)*.
-   - **Class Diagram** (`classDiagram` — domain models, classes, interfaces, relationships) *(ONLY when OOP/service-class hierarchies or rich domain models exist)*.
    - **Sequence Diagram** (`sequenceDiagram`) *(ONLY when Auth, Payments, Webhooks, or multi-step async API flows exist)*.
 5. **UI Wireframes *(when UI exists and not skipped)*:**
    - **MANDATORY `frontend-design` skill:** Load `frontend-design` for visual direction and wireframe design (if missing, stop via the Missing Assigned Skill Gate — never silently skip).
@@ -64,10 +64,10 @@ Using Gate 1 answers, **Planner** (read-only) drafts the blueprint **before** br
   - **Backend / API Builder:** services, controllers/routes, auth, TDD tests.
   - **Frontend / UI Builder:** UI components/pages/hooks (**MANDATORY `frontend-design`** + approved Figma/HTML wireframes).
   - **Infra / Shared Registry Builder:** `package.json`, root routers, shared types.
-- **Per-Task Checkpoint:** After each task finishes, confirm its scoped verification check passed and mark that task `- [x]` in `docs/PROJECT_PLAN.md` before starting the next task.
+- **Per-Task Checkpoint:** After each task finishes, confirm its scoped verification check passed and mark that task `- [x]` in `docs/PROJECT_PLAN.md` before starting the next task. If a specialist Builder times out or fails, **stop and ask the user** — never silently take over its edits in the parent context.
 - **Sprint Boundary Integration Check:** Once all tasks in the active Sprint are `[x]`, Team Lead verifies zero import/contract drift or placeholders and confirms full build/typecheck/lint/tests pass.
 - **Mandatory Sprint-by-Sprint Independent Review BEFORE Commit:**
   - Spawn fresh read-only **Reviewer(s)** (`agents/reviewer.md`; see `references/parallel-review.md` if `8+` files / `2+` domains) to run full verification checks and audit Sprint Acceptance Criteria, contracts, and P0/P1 issues.
-  - If confirmed P0/P1 issues exist, dispatch ONLY those targeted fixes back to the matching specialist Builder and re-review (hard cap: 2 passes).
+  - **Mandatory User-Approved Fix Gate:** If Reviewer(s) report ANY findings (`P0`, `P1`, or noted `P2`), **STOP immediately — never silently auto-fix or dispatch a Builder without asking the user**; present findings clearly and dispatch the matching specialist Builder ONLY for user-approved findings, then re-run fresh Reviewer(s) (hard cap: 2 passes).
   - **No Sprint Commit Before PASS:** Require exact `PASS — No critical issues found.` before closing the Sprint.
 - **Close Sprint:** Confirm all Sprint tasks are `[x]` in `docs/PROJECT_PLAN.md`, create a clean Sprint commit **only if** the user requested commits (following Git safety), and then advance to the next Sprint.

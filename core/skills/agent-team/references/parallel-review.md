@@ -26,5 +26,5 @@ Spawn **2–3 fresh parallel read-only Reviewers** across non-overlapping concer
 ## Team Lead Merge Gate
 
 - Deduplicate findings across lanes and enforce disprove-first validation against real `path:line` + observed CLI evidence.
-- Keep PASS items to 1-line summaries; preserve full evidence for every confirmed `P0/P1` finding.
-- Dispatch ONLY confirmed `P0/P1` fixes to the matching specialist Builder(s), then re-run fresh Reviewer verification (hard cap: 2 passes total).
+- Keep PASS items to 1-line summaries; preserve full evidence for every confirmed finding (`P0`/`P1`/`P2`).
+- **Mandatory User Approval Gate:** Stop and present all confirmed findings (`P0`/`P1`/`P2`) clearly (severity, `path:line`, impact, evidence, minimal fix option) to the user for explicit approval before dispatching any specialist Builder (**NEVER** silently auto-fix). Dispatch ONLY user-approved fixes to the matching specialist Builder(s), then re-run fresh Reviewer verification (hard cap: 2 passes total).
