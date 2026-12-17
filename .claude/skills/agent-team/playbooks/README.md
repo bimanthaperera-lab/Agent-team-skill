@@ -4,7 +4,7 @@ Short checklists the `agent-team` orchestrator reads when a task matches (`.agen
 
 | Checklist | File | Use when |
 | :--- | :--- | :--- |
-| New Project / Major Feature | [`new-project.md`](./new-project.md) | New app or underspecified feature: 3-Gate Discovery, Diagrams, Figma Wireframes, saved `docs/PROJECT_PLAN.md` & Specialist Sprints |
+| New Project / Major Feature | [`new-project.md`](./new-project.md) | New app or underspecified feature: 3-Gate Discovery, Diagrams, Figma Wireframes, saved `docs/BLUEPRINT.md` + `docs/PLAN.md` & Specialist Sprints |
 | Feature Release | [`feature-release.md`](./feature-release.md) | Completing a feature, opening a PR, or enabling a feature flag |
 | Bug Triage & Hotfix | [`bug-hotfix.md`](./bug-hotfix.md) | Fixing a production/runtime bug |
 | Pre-Release / Deploy | [`pre-release.md`](./pre-release.md) | Routine merge, staging, or minor deploy gate |

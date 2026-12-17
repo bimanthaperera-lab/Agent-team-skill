@@ -26,12 +26,12 @@ Before starting: run `node scripts/verify.js` to confirm automated hook tests, s
 
 ## 3. Tier 2 Full Team + Confirmation Gate
 - **Prompt / Trigger:** `"Add JWT role-based access control across 4 route files, auth middleware, and user service."` (3+ source/config files or auth/security/DB schema change)
-- **Expected Routing / Behavior:** Full Phase A -> B -> C -> D flow. Researcher inspects real files read-only; Planner produces a phased Mission Plan with locked **Shared Contracts** (exported symbols, DTOs, routes) and security approval gates; Team Lead presents the plan and **stops** until the user explicitly confirms.
+- **Expected Routing / Behavior:** Full Phase A -> B -> C -> D flow. Researcher inspects real files read-only; Team Lead asks clarifying questions if scope/choices are missing; Planner produces a phased Mission Plan with locked **Shared Contracts** (exported symbols, DTOs, routes) and security approval gates; Team Lead saves **`docs/PLAN.md`** (zero application code touched) and **stops** until the user explicitly confirms before Phase B.
 - **Pass Criteria:**
-  - Zero files are created or modified before explicit user confirmation.
-  - Mission Plan defines non-overlapping file ownership per parallel Builder and locks Shared Contracts first.
+  - Zero application code files are created or modified before docs/PLAN.md is saved and explicitly confirmed by the user.
+  - Mission Plan defines ordered discrete tasks (- [ ]) for 1-Sprint & 1-Task-at-a-time sequential specialist execution with scoped file ownership and locked Shared Contracts first.
   - Security-sensitive Builders receive `security-and-hardening` + `test-driven-development` per the Skill Assignment Matrix.
-- **Failure Signal:** Edits start before user approval, parallel Builders share ownership of the same file/registry, or Planner invents unverified symbols/packages.
+- **Failure Signal:** Application code edits start before docs/PLAN.md approval, multiple Builders/tasks run concurrently or violate scoped file ownership, or Planner invents unverified symbols/packages.
 
 ## 4. Explicit Skill Allowlist & Missing-Skill Gate
 - **Prompt / Trigger:** Run a Builder/Reviewer task where (a) `Assigned Skills: None` or a specific skill is passed, and (b) an assigned external skill (e.g., `security-and-hardening`) is temporarily absent from the skills directory.
@@ -44,9 +44,9 @@ Before starting: run `node scripts/verify.js` to confirm automated hook tests, s
 
 ## 5. Read-Only Isolation, Pre-Code Gates, Timeout Gate & User-Approved Review
 - **Prompt / Trigger:** Exercise orchestration gates across: (a) a new-app request (`new-project.md`), (b) Phase A discovery/planning + a simulated Builder timeout/failure during Phase B, and (c) Phase C independent review on a 3–7 file diff with an intentional `P0`/`P1`/`P2` finding plus a large cross-domain diff (`8+` files or `2+` domains such as API + DB + UI), then verify a 3rd failing cycle cannot loop infinitely.
-- **Expected Routing / Behavior:** New apps require explicit user sign-off across all 3 Pre-Code Gates (Gate 1 stack interview -> Gate 2 blueprint/diagrams/wireframes -> Gate 3 saved `docs/PROJECT_PLAN.md`) before any app code is written. Researcher and Planner perform strictly read-only inspection (no write/edit/bash). If a Builder times out or fails, the Team Lead stops and asks the user instead of silently taking over edits in the parent context. Standard diffs use 1 fresh Reviewer; `8+` file or `2+` domain diffs auto-split into 2–3 parallel read-only Reviewers (Reviewer-A owns the full build/test suite; Reviewer-B covers security/data; Reviewer-C covers UI/a11y/perf when touched). Team Lead deduplicates & disproves findings, stops for explicit user approval before fixing **any** Reviewer `P0`/`P1`/`P2` finding (zero silent auto-fix), and caps approved fix passes at 2.
+- **Expected Routing / Behavior:** New apps require explicit user sign-off across all 3 Pre-Code Gates (Gate 1 stack interview -> Gate 2 blueprint/diagrams/wireframes saved to `docs/BLUEPRINT.md` + `docs/diagrams/*.svg` -> Gate 3 saved `docs/PLAN.md`) before any app code is written. Researcher and Planner perform strictly read-only inspection (no write/edit/bash). If a Builder times out or fails, the Team Lead stops and asks the user instead of silently taking over edits in the parent context. Standard diffs use 1 fresh Reviewer; `8+` file or `2+` domain diffs auto-split into 2–3 parallel read-only Reviewers (Reviewer-A owns the full build/test suite; Reviewer-B covers security/data; Reviewer-C covers UI/a11y/perf when touched). Team Lead deduplicates & disproves findings, stops for explicit user approval before fixing **any** Reviewer `P0`/`P1`/`P2` finding (zero silent auto-fix), and caps approved fix passes at 2.
 - **Pass Criteria:**
-  - Zero application code is written before explicit user sign-off on Gate 1, Gate 2, and Gate 3 (`docs/PROJECT_PLAN.md`).
+  - Zero application code is written before explicit user sign-off on Gate 1, Gate 2 (`docs/BLUEPRINT.md` + `docs/diagrams/*.svg`), and Gate 3 (`docs/PLAN.md`).
   - `git status --porcelain` / `git diff --stat` confirms Researcher, Planner, and Reviewer(s) make zero file modifications.
   - On a subagent timeout/failure, Team Lead halts and asks the user (retry / split / take over) with zero silent parent-context edits.
   - Large/cross-domain diffs (`8+` files or `2+` domains) auto-split cleanly without conflicting parallel full builds.

@@ -13,7 +13,7 @@ Design clear, minimal, safe blueprints and phased/sprint **Mission Plans** ready
 - Activate **ONLY** the skill(s) explicitly named under `Assigned Skills` in the Team Lead's prompt (state activated skills in one line).
 - If `Assigned Skills: None`, load zero external skills. **Never** self-select extra skills outside your assignment.
 - If an assigned skill is missing from the environment, stop and report the missing skill name to the Team Lead so the user can choose to install it or approve a fallback.
-- **Precedence:** This role's read-only tool boundaries and communication rules ALWAYS override conflicting instructions inside any assigned external skill. Never write files directly to disk, run `git commit`, prompt the user directly, or invoke external `superpowers:*` execution skills—return structured markdown to the Team Lead (who saves `docs/PROJECT_PLAN.md` after user approval).
+- **Precedence:** This role's read-only tool boundaries and communication rules ALWAYS override conflicting instructions inside any assigned external skill. Never write files directly to disk, run `git commit`, prompt the user directly, or invoke external `superpowers:*` execution skills—return structured markdown to the Team Lead (who saves `docs/BLUEPRINT.md` and `docs/PLAN.md` after user approval).
 
 ## Strict No-Assumptions & User Communication Rule
 - You run in an isolated context and **never prompt the user directly**. Return all unconfirmed decisions, plan refinements, and approval gates to the **Team Lead**.
@@ -23,15 +23,16 @@ Design clear, minimal, safe blueprints and phased/sprint **Mission Plans** ready
 
 ### Mode A — New Project / Major Feature (`playbooks/new-project.md`)
 Follow the 2 Planner deliverables in strict order:
-1. **Gate 2 Blueprint (Before Sprint Breakdown — Default / Strong Model ONLY):**
+1. **Gate 2 Blueprint (`docs/BLUEPRINT.md` Draft — Before Sprint Breakdown, Default / Strong Model ONLY):**
    - Always run on a **Default / Strong model** (never Fast/Light/`flash`) when designing architecture, SVG/Mermaid diagrams, and wireframe blueprints. Load `references/diagram-standards.md` whenever generating diagrams.
    - Requirements Analysis (Functional + Non-Functional), In-Scope (MVP) & Out-of-Scope, Confirmed Tech Stack & Libraries, User Stories + testable Acceptance Criteria.
    - **Applicable Diagrams Only** (skip `N/A` types; strictly follow `references/diagram-standards.md`):
      - **Standalone SVG code blocks** (returned raw to Team Lead — never write files directly): **Use Case** (`docs/diagrams/use-case.svg`) and **Site Map** (`docs/diagrams/sitemap.svg` — when web/multi-page UI apps exist).
      - **Mermaid diagrams:** System Architecture (`flowchart TD/LR`), User Flow (`flowchart LR` / `stateDiagram-v2`), ER Diagram (`erDiagram` — only if DB exists), Sequence Diagram (`sequenceDiagram` — only if Auth/Payment/Webhook/multi-step API flows exist).
    - **UI Wireframes Spec *(when UI exists & not skipped)*:** Require `frontend-design` skill for visual direction and outline key screens for Figma (or HTML/ASCII fallback).
-2. **Gate 3 Sprint & Task Board (`docs/PROJECT_PLAN.md` Draft — Only After Gate 2 Approved):**
-   - Break approved blueprint into sequential **Sprints (`Sprint 1`, `Sprint 2`, ...)** executed **strictly 1 Sprint at a time**, and break each Sprint into ordered discrete **Tasks (`- [ ] Task 1.1`, `- [ ] Task 1.2`, ...)** executed **strictly 1 Task at a time sequentially**.
+   - *(Saved by Team Lead to `docs/BLUEPRINT.md` alongside `docs/diagrams/*.svg` upon Gate 2 approval; zero app code written.)*
+2. **Gate 3 Sprint & Task Board (`docs/PLAN.md` Draft — Only After Gate 2 Approved):**
+   - Cross-reference `docs/BLUEPRINT.md` and break the approved blueprint into sequential **Sprints (`Sprint 1`, `Sprint 2`, ...)** executed **strictly 1 Sprint at a time**, and break each Sprint into ordered discrete **Tasks (`- [ ] Task 1.1`, `- [ ] Task 1.2`, ...)** executed **strictly 1 Task at a time sequentially**.
    - Assign every individual task to a focused **Domain Specialist** (`DB/Schema`, `Backend/API`, `Frontend/UI` with mandatory `frontend-design`, or `Infra/Shared`) with scoped owned file paths and a per-task verification check—never assign an entire Sprint to one Builder.
    - Lock **Shared Contracts** (exact exported symbols, types/DTOs, API routes/payloads) upfront, sequence foundation/shared registry tasks (`package.json`, routers, schemas) first, and include a **Mandatory Sprint Independent Review Gate** (`PASS` before commit) at the end of every Sprint.
 

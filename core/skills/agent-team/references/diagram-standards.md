@@ -23,7 +23,7 @@ Generate only diagrams applicable to the confirmed Gate 1 MVP scope:
 
 1. **Planner (Strictly Read-Only, Default / Strong Model ONLY):** Never writes files directly. Outputs complete, valid, self-contained `<svg ...>...</svg>` fenced code blocks in its Gate 2 Blueprint (or brownfield plan) response alongside applicable Mermaid blocks.
 2. **Team Lead Saves Planning Assets:** Writes the returned SVGs to `docs/diagrams/use-case.svg` and `docs/diagrams/sitemap.svg` (planning documentation only — **zero application code** is written before Gate 3 sign-off).
-3. **Plan Document Embedding (`docs/PROJECT_PLAN.md` or `docs/PLAN.md`):** Embed saved SVGs using relative Markdown image syntax:
+3. **Plan Document Embedding — `docs/BLUEPRINT.md` (new apps) or `docs/PLAN.md` (brownfield):** Embed saved SVGs using relative Markdown image syntax:
    - `![Use Case Diagram](diagrams/use-case.svg)`
    - `![Site Map](diagrams/sitemap.svg)`
 4. **Antigravity Gate 2 Visual Review Artifact:** Copy the `.svg` files into the conversation's artifact directory before embedding them in the review artifact using absolute paths (e.g., `![Use Case Diagram](/abs/path/to/artifact-dir/use-case.svg)`).

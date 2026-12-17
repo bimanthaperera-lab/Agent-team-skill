@@ -25,7 +25,7 @@ When one AI agent tries to research, plan, code, and review a large task inside 
 | Without Agent Team | With Agent Team |
 | :--- | :--- |
 | One bloated context guesses file paths & APIs | **Read-only Researcher** verifies real files, imports, and types first |
-| Edits start before you agree on the design | **3 Pre-Code Gates** confirm stack/libraries, SVG & Mermaid diagrams, Figma wireframes (`frontend-design`), and a saved `docs/PROJECT_PLAN.md` Sprint/Task board |
+| Edits start before you agree on the design | **3 Pre-Code Gates** confirm stack/libraries, SVG & Mermaid diagrams, Figma wireframes (`frontend-design`), saved `docs/BLUEPRINT.md` spec, and a saved `docs/PLAN.md` Sprint/Task board |
 | One overloaded agent tries to build a whole sprint | **Specialist Domain Builders** (DB, Backend, Frontend, Infra) run **1 Sprint & 1 Task at a time** sequentially on scoped files |
 | Agent approves its own buggy code | **Fresh Reviewer(s)** audit **every Sprint before commit** without editing code (auto-splits on large diffs) |
 | Safety relies only on "please don't" prompts | **Runtime PreToolUse hooks** block destructive Git commands, `.env` edits, and >400-line file bloat in code |
@@ -63,7 +63,7 @@ flowchart TD
 
     S -->|"Tier 0: Trivial<br/>(Q&A, typo, 1-2 lines)"| T0["Direct Reply / Edit<br/>Zero subagents, zero ceremony"]
     S -->|"Tier 1: Lightweight<br/>(1-2 files, non-security)"| T1["Fast-Track<br/>Quick Check -> 1 Builder -> Verify"]
-    S -->|"Tier 2: Full Team<br/>(New app, 3+ files, feature, DB/Auth, audit)"| PA["Phase A: 3 Pre-Code Gates<br/>Gate 1: Stack Interview -> Gate 2: Diagrams & Wireframes -> Gate 3: Save docs/PROJECT_PLAN.md"]
+    S -->|"Tier 2: Full Team<br/>(New app, 3+ files, feature, DB/Auth, audit)"| PA["Phase A: 3 Pre-Code Gates<br/>Gate 1: Stack Interview -> Gate 2: Save docs/BLUEPRINT.md + SVGs -> Gate 3: Save docs/PLAN.md"]
 
     PA -->|"You Approve Blueprint & Sprint Plan"| PB["Phase B: Active Sprint — Task by Task (1 Sprint & 1 Task at a Time)<br/>Specialist Builder per Task (DB / API / UI + frontend-design) -> Verify & Mark [x]"]
     PB --> PC["Phase C: Mandatory Sprint Review (Before Commit)<br/>1 Reviewer (3-7 files) or 2-3 Parallel Reviewers (8+ files / multi-domain)"]
@@ -79,15 +79,15 @@ flowchart TD
 | :--- | :--- | :--- |
 | **Tier 0 — Trivial** | Simple Q&A, typo fixes, copy edits, 1–2 line tweaks | Handled directly by the Team Lead. No subagents, no heavy skills. |
 | **Tier 1 — Lightweight** | 1–2 source files, isolated non-security bug fix | Quick inspection → 1 **Builder** (+ regression test) → real verification checks. |
-| **Tier 2 — Full Team** | New apps, 3+ source/config files, new features, refactors, DB schemas, auth/security, plans, or audits | **3 Pre-Code Gates** → saved `docs/PROJECT_PLAN.md` → **1 Sprint & 1 Task at a time** Specialist Builders → mandatory **Sprint Review before commit**. |
+| **Tier 2 — Full Team** | New apps, 3+ source/config files, new features, refactors, DB schemas, auth/security, plans, or audits | **3 Pre-Code Gates** → saved `docs/BLUEPRINT.md` + `docs/PLAN.md` → **1 Sprint & 1 Task at a time** Specialist Builders → mandatory **Sprint Review before commit**. |
 
 ### 3 Pre-Code Gates & Task-by-Task Specialist Sprints
 
 For new apps and major features ([`new-project.md`](./core/playbooks/new-project.md)), **no application code is written** until three user-approved gates pass — eliminating assumption-driven rework, hallucinations, and token waste:
 
 1. **Gate 1 — Discovery & Stack Interview:** Scans existing code first (if brownfield), then asks only missing decisions with **2–3 concrete options + `(Recommended)` + trade-offs** (target users, MVP goal, stack & libraries, scope, and Figma vs HTML/ASCII wireframes).
-2. **Gate 2 — Blueprint, Applicable Diagrams & Wireframes:** Locks Functional/Non-Functional requirements, In/Out-of-Scope, User Stories + Acceptance Criteria, **applicable diagrams only** (standalone **SVG** Use Case & Site Map saved to `docs/diagrams/*.svg`, plus **Mermaid** System Architecture, User Flow, ER, Sequence — skipping irrelevant ones), and UI wireframes (Figma MCP/plugin or HTML/ASCII fallback) with **`frontend-design` mandatory** for all UI work.
-3. **Gate 3 — Saved Sprint & Task Board (`docs/PROJECT_PLAN.md`):** Saves an ordered Sprint checklist (`Sprint 1` → `Task 1.1`, `Task 1.2`, ...) with specialist owners, file ownership, dependencies, and exit criteria before coding begins.
+2. **Gate 2 — Blueprint, Applicable Diagrams & Wireframes (`docs/BLUEPRINT.md`):** Locks Functional/Non-Functional requirements, In/Out-of-Scope, User Stories + Acceptance Criteria, **applicable diagrams only** (standalone **SVG** Use Case & Site Map saved to `docs/diagrams/*.svg`, plus **Mermaid** System Architecture, User Flow, ER, Sequence — skipping irrelevant ones), and UI wireframes (Figma MCP/plugin or HTML/ASCII fallback) with **`frontend-design` mandatory** for all UI work, saving the approved spec to `docs/BLUEPRINT.md`.
+3. **Gate 3 — Saved Sprint & Task Board (`docs/PLAN.md`):** Saves locked Shared Contracts and an ordered Sprint checklist (`Sprint 1` → `Task 1.1`, `Task 1.2`, ...) with specialist owners, file ownership, dependencies, and exit criteria (cross-referencing `docs/BLUEPRINT.md`) before coding begins.
 4. **Sequential Specialist Execution (1 Sprint & 1 Task at a Time):** Executes **one Sprint** and **one Task** at a time (`Task 1.1` → matching domain specialist: DB, Backend/API, Frontend/UI + `frontend-design`, or Infra → verify & mark `[x]` → `Task 1.2`), followed by a **mandatory independent Sprint Review (`PASS`) before committing** and moving to the next Sprint.
 
 > **Token-Lean Progressive Disclosure:** Core orchestration stays slim (`SKILL.md` ~7 KB, `guardrails.md` ~4 KB) and loads [`references/skill-matrix.md`](./core/skills/agent-team/references/skill-matrix.md), [`references/diagram-standards.md`](./core/skills/agent-team/references/diagram-standards.md), and [`references/parallel-review.md`](./core/skills/agent-team/references/parallel-review.md) only on demand.
@@ -109,7 +109,7 @@ Reviewers never edit code and never approve their own work. Any Reviewer finding
 | Role | What They Can Do | What They Cannot Do | Deliverable |
 | :--- | :--- | :--- | :--- |
 | **Researcher** | Read files, search code, inspect `package.json` & types | Never edits files or runs shell commands | Verified **Context Packet** (`path:line` pointers, `≤ 350 words`) |
-| **Planner** | Draft Gate 2 Blueprint (Requirements, Scope, User Stories, applicable SVG Use Case/Site Map & Mermaid Architecture/User Flow/ER/Sequence diagrams, Wireframes), Gate 3 `docs/PROJECT_PLAN.md`, and locked shared contracts | Never edits files or runs shell commands | Approved **Blueprint** + **Sprint/Task Plan** + locked **Shared Contracts** |
+| **Planner** | Draft Gate 2 Blueprint (`docs/BLUEPRINT.md`: Requirements, Scope, User Stories, applicable SVG Use Case/Site Map & Mermaid Architecture/User Flow/ER/Sequence diagrams, Wireframes) and Gate 3 `docs/PLAN.md` (locked shared contracts + Sprint/Task board) | Never edits files or runs shell commands | Approved **`docs/BLUEPRINT.md`** + **`docs/PLAN.md`** (locked **Shared Contracts** & Sprint/Task Board) |
 | **Builder** | Execute **1 assigned Task at a time** as a domain specialist (DB, Backend/API, Frontend/UI with mandatory `frontend-design`, Infra), write tests, run scoped checks | Never touches unowned files or starts extra tasks; stops & escalates blockers | Minimal, secure code + tests + **Handoff Report** (`≤ 250 words`) |
 | **Reviewer** | Audit **every Sprint before commit**, run real build/lint/test/CLI checks, flag confirmed P0/P1 findings | **Never modifies source files** (verified via `git status`) | Observed CLI evidence + `PASS — No critical issues found.` or confirmed P0/P1 findings |
 
@@ -195,7 +195,7 @@ Drop a short `.agents/MEMORY.md` (`≤ 150 lines`, verified facts only, zero sec
 ### Built-In Operational Playbooks
 | Playbook | File | When To Use |
 | :--- | :--- | :--- |
-| **New Project / Major Feature** | [`new-project.md`](./core/playbooks/new-project.md) | 3 Pre-Code Gates: Stack/Library Interview → Requirements, Applicable Diagrams (SVG Use Case/Site Map + Mermaid Architecture/User Flow/ER/Sequence) & Figma Wireframes (`frontend-design`) → Saved `docs/PROJECT_PLAN.md` + 1-Sprint & 1-Task-at-a-Time Specialist Loop |
+| **New Project / Major Feature** | [`new-project.md`](./core/playbooks/new-project.md) | 3 Pre-Code Gates: Stack/Library Interview → Requirements, Applicable Diagrams (SVG Use Case/Site Map + Mermaid Architecture/User Flow/ER/Sequence) & Figma Wireframes (`frontend-design`) saved to `docs/BLUEPRINT.md` → Saved `docs/PLAN.md` + 1-Sprint & 1-Task-at-a-Time Specialist Loop |
 | **Feature Release** | [`feature-release.md`](./core/playbooks/feature-release.md) | Completing a feature: edge/error states, tests, feature flags, PR & review gate |
 | **Bug Hotfix** | [`bug-hotfix.md`](./core/playbooks/bug-hotfix.md) | Fast root-cause isolation → minimal patch + regression test → verify |
 | **Pre-Release** | [`pre-release.md`](./core/playbooks/pre-release.md) | Routine staging/deploy check: build, lint, tests, security & migration check |

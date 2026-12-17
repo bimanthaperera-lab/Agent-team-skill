@@ -30,7 +30,7 @@ Using Gate 1 answers, **Planner** (read-only, **Default / Strong model ONLY — 
 4. **Applicable Diagrams Only (Zero Bloat — skip N/A diagrams; follow `references/diagram-standards.md`):**
    - **Site Map / Information Architecture (Standalone SVG -> `docs/diagrams/sitemap.svg`):** Top-down color-coded org-chart sitemap *(when web or multi-page UI apps exist)*.
    - **Use Case Diagram (Standalone SVG -> `docs/diagrams/use-case.svg`):** Classic 3-column UML stick-figure actors, system boundary, elliptical use cases, and `<<include>>`/`<<extend>>` relationships *(role/capability-driven apps)*.
-   - *(Read-only Planner outputs raw `<svg>` blocks -> Team Lead saves them to `docs/diagrams/` and embeds them in the Gate 2 review & `docs/PROJECT_PLAN.md`; zero app code written.)*
+   - *(Read-only Planner outputs raw `<svg>` blocks -> Team Lead saves them to `docs/diagrams/*.svg` for visual preview during Gate 2 review and embeds them in `docs/BLUEPRINT.md`; zero app code written.)*
    - **System Architecture (Mermaid `flowchart TD` / `flowchart LR`):** Client, API/Services, DB, Auth, external services *(new apps & multi-layer features)*.
    - **User Flow / Journey (Mermaid `flowchart LR` / `stateDiagram-v2`):** *(when UI screens or multi-step flows exist)*.
    - **ER Diagram (Mermaid `erDiagram`):** Entities, PK/FK, cardinalities *(ONLY when a database/data model exists)*.
@@ -38,37 +38,33 @@ Using Gate 1 answers, **Planner** (read-only, **Default / Strong model ONLY — 
 5. **UI Wireframes *(when UI exists and not skipped)*:**
    - **MANDATORY `frontend-design` skill:** Load `frontend-design` for visual direction and wireframe design (if missing, stop via the Missing Assigned Skill Gate — never silently skip).
    - **If Figma selected:** Verify Figma MCP/plugin availability & sign-in first; create key-screen wireframes in Figma and share the Figma link/frame list. If unavailable, prompt user to connect Figma or choose HTML/ASCII fallback.
-6. **Hard Stop:** Present the Blueprint with Mermaid diagrams and saved SVG diagrams (`docs/diagrams/*.svg`, copied to the artifact directory in Antigravity before embedding, or fenced blocks/links in Claude Code) and **wait for explicit user approval** before Sprint breakdown.
+6. **Hard Stop -> Save `docs/BLUEPRINT.md`:** Present the Blueprint with Mermaid diagrams and saved SVG diagrams (`docs/diagrams/*.svg`, copied to the artifact directory in Antigravity before embedding, or fenced blocks/links in Claude Code) and **wait for explicit user approval** before Sprint breakdown. Once the user explicitly approves Gate 2, **Team Lead** saves **`docs/BLUEPRINT.md`** (Project Overview & Confirmed Tech Stack/Libraries, Requirements Analysis + In-Scope/Out-of-Scope, User Stories & Acceptance Criteria, Approved Diagrams [inline Mermaid + `diagrams/*.svg` links], Figma/Wireframe Links & UI Direction — zero application code written).
 
 ---
 
-## Pre-Code Gate 3 — Sprint & Task Breakdown -> Save `docs/PROJECT_PLAN.md` (HARD STOP #3)
+## Pre-Code Gate 3 — Sprint & Task Breakdown -> Save `docs/PLAN.md` (HARD STOP #3)
 
-1. Once Gate 2 is approved, **Planner** breaks the blueprint into sequential **Sprints -> Specialist Tasks (`- [ ]`)** + locked **Shared Contracts** (exported symbols, types/DTOs, API payloads, DB schemas).
-2. **Team Lead** saves `docs/PROJECT_PLAN.md` in the target project (zero application code written yet) containing:
-   - Project Overview & Confirmed Tech Stack / Libraries
-   - Requirements Analysis + In-Scope / Out-of-Scope
-   - User Stories & Acceptance Criteria
-   - Approved Mermaid Diagrams + Saved SVG Links (`docs/diagrams/*.svg`) + Figma/Wireframe Links & UI Direction
-   - Locked Shared Contracts
+1. Once Gate 2 is approved and `docs/BLUEPRINT.md` is saved, **Planner** breaks the approved blueprint into sequential **Sprints -> Specialist Tasks (`- [ ]`)** + locked **Shared Contracts** (exported symbols, types/DTOs, API payloads, DB schemas).
+2. **Team Lead** saves **`docs/PLAN.md`** in the target project (zero application code written yet), cross-referencing `docs/BLUEPRINT.md`, containing:
+   - **Locked Shared Contracts** (exported symbols, types/DTOs, API payloads, DB schemas)
    - **Sprint & Task Board** (`Sprint 1`, `Sprint 2`, ... broken into ordered discrete tasks `- [ ] Task 1.1`, `- [ ] Task 1.2`, ..., each with its assigned Domain Specialist, scoped owned files, per-task verification check, and Sprint-end verification commands)
-3. **Hard Stop:** Wait for explicit user confirmation of `docs/PROJECT_PLAN.md` before starting Sprint 1.
+3. **Hard Stop:** Wait for explicit user confirmation of `docs/PLAN.md` before starting Sprint 1.
 
 ---
 
 ## Sprint Execution Loop (Strictly 1 Sprint & 1 Task at a Time)
 
 - **Hard Rule — 1 Sprint at a Time:** **NEVER** start or run more than **1 Sprint** concurrently. Do **not** begin Sprint `N+1` until Sprint `N` has passed Independent Review and been closed.
-- **Hard Rule — Strictly Task-by-Task Execution (1 Task at a Time):** Inside the active Sprint, execute ordered tasks **strictly one task at a time sequentially** (`Task 1.1` -> verify & mark `[x]` in `docs/PROJECT_PLAN.md` -> `Task 1.2` -> verify & mark `[x]` -> ...). Never run multiple tasks concurrently or skip ahead to unstarted tasks.
+- **Hard Rule — Strictly Task-by-Task Execution (1 Task at a Time):** Inside the active Sprint, execute ordered tasks **strictly one task at a time sequentially** (`Task 1.1` -> verify & mark `[x]` in `docs/PLAN.md` -> `Task 1.2` -> verify & mark `[x]` -> ...). Never run multiple tasks concurrently or skip ahead to unstarted tasks.
 - **Specialist Domain Delegation (No Solo Mega-Agent):** Never give an entire Sprint to one overloaded Builder. Dispatch **each individual task** to its matching domain specialist Builder strictly within that task's owned files:
   - **DB / Schema Builder:** schema, migrations, repositories.
   - **Backend / API Builder:** services, controllers/routes, auth, TDD tests.
   - **Frontend / UI Builder:** UI components/pages/hooks (**MANDATORY `frontend-design`** + approved Figma/HTML wireframes).
   - **Infra / Shared Registry Builder:** `package.json`, root routers, shared types.
-- **Per-Task Checkpoint:** After each task finishes, confirm its scoped verification check passed and mark that task `- [x]` in `docs/PROJECT_PLAN.md` before starting the next task. If a specialist Builder times out or fails, **stop and ask the user** — never silently take over its edits in the parent context.
+- **Per-Task Checkpoint:** After each task finishes, confirm its scoped verification check passed and mark that task `- [x]` in `docs/PLAN.md` before starting the next task. If a specialist Builder times out or fails, **stop and ask the user** — never silently take over its edits in the parent context.
 - **Sprint Boundary Integration Check:** Once all tasks in the active Sprint are `[x]`, Team Lead verifies zero import/contract drift or placeholders and confirms full build/typecheck/lint/tests pass.
 - **Mandatory Sprint-by-Sprint Independent Review BEFORE Commit:**
   - Spawn fresh read-only **Reviewer(s)** (`agents/reviewer.md`; see `references/parallel-review.md` if `8+` files / `2+` domains) to run full verification checks and audit Sprint Acceptance Criteria, contracts, and P0/P1 issues.
   - **Mandatory User-Approved Fix Gate:** If Reviewer(s) report ANY findings (`P0`, `P1`, or noted `P2`), **STOP immediately — never silently auto-fix or dispatch a Builder without asking the user**; present findings clearly and dispatch the matching specialist Builder ONLY for user-approved findings, then re-run fresh Reviewer(s) (hard cap: 2 passes).
   - **No Sprint Commit Before PASS:** Require exact `PASS — No critical issues found.` before closing the Sprint.
-- **Close Sprint:** Confirm all Sprint tasks are `[x]` in `docs/PROJECT_PLAN.md`, create a clean Sprint commit **only if** the user requested commits (following Git safety), and then advance to the next Sprint.
+- **Close Sprint:** Confirm all Sprint tasks are `[x]` in `docs/PLAN.md`, create a clean Sprint commit **only if** the user requested commits (following Git safety), and then advance to the next Sprint.
