@@ -59,18 +59,19 @@ Every request is sized first so small edits stay fast and complex changes get fu
 
 ```mermaid
 flowchart TD
-    U["Your Request"] --> S{"Step 0: Task Sizing"}
+    Req["Your Request"] --> Step0{"Step 0: Task Sizing"}
 
-    S -->|"Tier 0: Trivial<br/>(Q&A, typo, 1-2 lines)"| T0["Direct Reply / Edit<br/>Zero subagents, zero ceremony"]
-    S -->|"Tier 1: Lightweight<br/>(1-2 files, non-security)"| T1["Fast-Track<br/>Quick Check -> 1 Builder -> Verify"]
-    S -->|"Tier 2: Full Team<br/>(New app, 3+ files, feature, DB/Auth, audit)"| PA["Phase A: 3 Pre-Code Gates<br/>Gate 1: Stack Interview -> Gate 2: Save docs/BLUEPRINT.md + SVGs -> Gate 3: Save docs/PLAN.md + docs/TEST_CASES.md"]
+    Step0 -->|"Tier 0: Trivial<br/>(Q&A, typo, 1-2 lines)"| T0["Direct Reply / Edit<br/>Zero subagents, zero ceremony"]
+    Step0 -->|"Tier 1: Lightweight<br/>(1-2 files, non-security)"| T1["Fast-Track<br/>Quick Check -> 1 Builder -> Verify"]
+    Step0 -->|"Tier 2: Full Team<br/>(New app, 3+ files, DB/Auth, audit)"| PhaseA["Phase A: 3 Pre-Code Gates<br/>Interview -> BLUEPRINT.md & SVGs -> PLAN.md & TEST_CASES.md"]
 
-    PA -->|"You Approve Blueprint & Sprint Plan"| PB["Phase B: Active Sprint — Task by Task (1 Sprint & 1 Task at a Time)<br/>Specialist Builder per Task (DB / API / UI + frontend-design) -> Verify & Mark [x]"]
-    PB --> PC["Phase C: Mandatory Sprint Review (Before Commit)<br/>1 Reviewer (3-7 files) or 2-3 Parallel Reviewers (8+ files / multi-domain)"]
+    PhaseA -->|"You Approve Blueprint, Plan & Tests"| PhaseB["Phase B: 1 Sprint & 1 Task at a Time<br/>Specialist Builder (DB / API / UI) -> Verify & Mark [x]"]
+    PhaseB --> PhaseC["Phase C: Mandatory Sprint Review<br/>1 Reviewer (3-7 files) or 2-3 Parallel Reviewers (8+ files)"]
 
-    PC -->|"Findings (P0/P1/P2)<br/>User Approves Fixes (Max 2 Passes)"| FIX["Targeted Specialist Builder Fix"]
-    FIX --> PC
-    PC -->|"PASS — No critical issues found."| PD["Mark Sprint [x] & Verified Commit -> Next Sprint / Delivery"]
+    PhaseC -->|"Findings (P0/P1/P2)<br/>User Approves Fixes (Max 2 Passes)"| Fix["Targeted Specialist Fix"]
+    Fix --> PhaseC
+
+    PhaseC -->|"PASS — No critical issues found."| PhaseD["Phase D: Close Sprint & Handover<br/>Sync Contracts -> Optional Commit -> Fresh-Chat Next Sprint"]
 ```
 
 ### 3-Tier Task Sizing
