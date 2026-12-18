@@ -27,8 +27,8 @@ Follow these rules wherever applicable to the active project and task:
 - **Safe Outputs:** Never expose secrets, PII, or raw stack traces in logs or API responses.
 
 ## 5. Testing & Logging
-- **Real Behavior Tests:** Use the project's existing test runner (never install a new framework unless asked). Add a regression test for every bug fix and tests for new core logic/APIs. Where `docs/TEST_CASES.md` exists, implement exact approved `TC-*` cases asserting real observable behavior/state—never write mock-only tautologies or silently weaken/delete approved `TC-*` cases to force green.
-- **Deterministic & Isolated:** Tests must not rely on wall-clock time, random seeds, execution order, or live external networks; clean up temp artifacts.
+- **Real Behavior & Contracts:** Use the project's existing test runner (never install a new framework unless asked). Test public observable behavior/contracts (never private implementation details), covering happy paths, edge cases (empty/null/boundary), and failure cases *(plus auth/ownership where present)*. For bug fixes, write a failing reproduction test first, verify it fails, then implement the fix. Where `docs/TEST_CASES.md` exists, implement exact approved `TC-*` cases—never weaken assertions, skip/delete failing tests, or write mock-only tautologies to force green.
+- **Minimal Mocking & Isolation:** Mock **only** external boundaries (third-party APIs, email/payment gateways, time)—keep core logic and validation real. Follow Arrange-Act-Assert with zero shared mutable state, no reliance on wall-clock time/random seeds/execution order/live external networks, and clean up temp artifacts; run tests via CLI and report actual execution output.
 - **Clean Logging:** Remove temporary debug prints before finishing; use existing project logging; never log secrets or raw PII.
 
 ## 6. Git Safety *(See `.agents/rules/git-safety.md` & Runtime `git-guard.js`)*
