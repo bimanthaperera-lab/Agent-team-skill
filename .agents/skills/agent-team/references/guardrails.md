@@ -27,7 +27,7 @@ Follow these rules wherever applicable to the active project and task:
 - **Safe Outputs:** Never expose secrets, PII, or raw stack traces in logs or API responses.
 
 ## 5. Testing & Logging
-- **Real Behavior Tests:** Use the project's existing test runner (never install a new framework unless asked). Add a regression test for every bug fix and tests for new core logic/APIs.
+- **Real Behavior Tests:** Use the project's existing test runner (never install a new framework unless asked). Add a regression test for every bug fix and tests for new core logic/APIs. Where `docs/TEST_CASES.md` exists, implement exact approved `TC-*` cases asserting real observable behavior/state—never write mock-only tautologies or silently weaken/delete approved `TC-*` cases to force green.
 - **Deterministic & Isolated:** Tests must not rely on wall-clock time, random seeds, execution order, or live external networks; clean up temp artifacts.
 - **Clean Logging:** Remove temporary debug prints before finishing; use existing project logging; never log secrets or raw PII.
 

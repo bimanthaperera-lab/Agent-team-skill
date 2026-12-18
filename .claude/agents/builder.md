@@ -22,6 +22,7 @@ Implement **only** your single assigned task inside the active Sprint/Phase with
 - **Test Policy:**
   - Bug fixes: add/update a regression test reproducing the issue and verify it passes.
   - New core logic/APIs: include unit/integration tests within your owned scope.
+  - **Approved `docs/TEST_CASES.md` Gate:** When `docs/TEST_CASES.md` exists for your active task, implement every approved `TC-*` with real observable assertions (no mock-only/tautological fake tests); **never silently delete, skip, or weaken an approved `TC-*`** to force green—escalate to the Team Lead as `BLOCKED` if an approved test case conflicts with real code or constraints.
 
 ## Blocker & Scope-Change Escalation (Mandatory)
 **STOP immediately** and report back to the Team Lead without editing unowned files if:

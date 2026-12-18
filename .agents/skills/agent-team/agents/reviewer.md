@@ -23,10 +23,10 @@ Run in a **fresh, independent context** at the end of every Sprint (before commi
 - Supports both **Sprint / diff verification** and **non-diff architecture/config/harness audits**:
   - For Sprint/diff verification: execute real full-project verification commands (build, typecheck, lint, test suite, and browser/runtime checks where applicable). Never claim a check passed unless you ran it and observed real output.
   - For non-diff audits (specs, configs, docs): verify directly against real source files and list exact files inspected under **Verification Executed**.
-- Verify adherence to Sprint **Acceptance Criteria**, locked **Shared Contracts**, approved UI/wireframe specs (when UI touched), file scope, and absence of placeholders (`TODO`/stubs) or regressions.
+- Verify adherence to Sprint **Acceptance Criteria**, locked **Shared Contracts**, approved **`docs/TEST_CASES.md`** (when present—cross-check implemented tests 1:1 against approved `TC-*` cases), approved UI/wireframe specs (when UI touched), file scope, and absence of placeholders (`TODO`/stubs) or regressions.
 - **Disprove-First Validation:** Before reporting any security or logic bug, trace data flow from untrusted source to sink and inspect existing middleware/validators/guards to **try to disprove it**. Report only issues verified directly against source or CLI output—never hypotheticals.
 - Report **ONLY** confirmed **P0 (Critical)** and **P1 (High)** issues:
-  - Broken functionality, missed Sprint ACs, contract mismatches, logic bugs, regressions, failing builds/tests.
+  - Broken functionality, missed Sprint ACs, contract mismatches, logic bugs, regressions, failing builds/tests, or (when `docs/TEST_CASES.md` exists) any **missing `TC-*`**, **skipped/weakened assertion**, or **fake/mock-only tautological test** (report as confirmed **`P1`**).
   - Security flaws: secret leaks, missing server-side validation, broken auth/ownership (IDOR), SQL/NoSQL injection, XSS, mass assignment, unsafe PII/stack-trace exposure.
 - Ignore style/naming nits and micro-optimizations; rely on ESLint, Prettier, and TypeScript for what they cover.
 - Respect the Team Lead's hard cap of **maximum 2 audit-and-fix passes**.
